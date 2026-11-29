@@ -3,6 +3,8 @@
 - Status: Accepted
 - Date: 2026-11-02
 - Source: Recorded (https://github.com/xila-project/registry/pull/7, https://github.com/xila-project/registry/blob/main/tools/check_immutable.sh, https://github.com/xila-project/registry/blob/main/README.md)
+- Crates: all
+- Review trigger: Xila 1.0 is released and all migration exceptions are gone
 
 ## Context
 

@@ -3,6 +3,8 @@
 - Status: Accepted
 - Date: 2026-11-24
 - Source: Recorded (https://github.com/xila-project/registry/issues/19, https://github.com/xila-project/registry/pull/20, https://github.com/xila-project/registry/pull/22)
+- Crates: all
+- Review trigger: another publisher rename is needed
 
 ## Context
 

@@ -3,6 +3,8 @@
 - Status: Accepted
 - Date: 2026-11-04
 - Source: Recorded (https://github.com/xila-project/registry/pull/9, https://github.com/xila-project/registry/issues/3, https://github.com/xila-project/registry/blob/main/README.md, https://github.com/xila-project/registry/blob/main/tools/sign.sh)
+- Crates: all
+- Review trigger: OpenBao becomes available, or root rotation publishes intermediate root.json versions
 
 ## Context
 

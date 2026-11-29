@@ -3,6 +3,8 @@
 - Status: Accepted
 - Date: 2026-10-26
 - Source: Recorded (https://github.com/xila-project/registry/pull/1, https://github.com/xila-project/registry/issues/3, https://github.com/xila-project/registry/blob/main/README.md, https://github.com/xila-project/registry/blob/main/docs/architecture.md)
+- Crates: all
+- Review trigger: the registry needs a summary file or a search endpoint
 
 ## Context
 

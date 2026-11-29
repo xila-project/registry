@@ -3,6 +3,8 @@
 - Status: Accepted
 - Date: 2026-11-02
 - Source: Recorded (https://github.com/xila-project/registry/pull/5)
+- Crates: all
+- Review trigger: a non-JSON document kind is proposed
 
 ## Context
 

@@ -3,6 +3,8 @@
 - Status: Accepted
 - Date: 2026-11-24
 - Source: Recorded (https://github.com/xila-project/registry/pull/14, https://github.com/xila-project/registry/issues/13, https://github.com/xila-project/registry/issues/3)
+- Crates: all
+- Review trigger: the next entry format bump, or the first native package
 
 ## Context
 

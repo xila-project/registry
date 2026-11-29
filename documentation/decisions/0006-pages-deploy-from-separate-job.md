@@ -3,6 +3,8 @@
 - Status: Accepted
 - Date: 2026-11-24
 - Source: Recorded (https://github.com/xila-project/registry/issues/16, https://github.com/xila-project/registry/pull/17)
+- Crates: all
+- Review trigger: actions/deploy-pages gains a retry or lists artifacts synchronously
 
 ## Context
 

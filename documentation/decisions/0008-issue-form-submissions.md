@@ -3,6 +3,8 @@
 - Status: Accepted
 - Date: 2026-11-24
 - Source: Recorded (https://github.com/xila-project/registry/issues/21, https://github.com/xila-project/registry/pull/23, https://github.com/xila-project/registry/pull/34, https://github.com/xila-project/registry/pull/35, https://github.com/xila-project/registry/issues/24, https://github.com/xila-project/registry/issues/25, https://github.com/xila-project/registry/issues/26)
+- Crates: all
+- Review trigger: issue spam appears, or the release-tag trigger is added
 
 ## Context
 
