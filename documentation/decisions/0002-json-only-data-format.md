@@ -16,11 +16,11 @@ JSON is the only data format in this repository. The developer key file is `keys
 
 ## Impact on the design priorities
 
-- RAM: no device impact; parsing happens on the host or with the bounded `no_std` decoder.
+- RAM: no device impact. Parsing happens on the host or with the bounded `no_std` decoder.
 - Flash memory: one format to parse.
 - CPU time: no impact.
 - Security and stability: one canonical encoding (owned by `xila-package-manifest`) means signatures cover exactly one byte string.
-- Maintainability: no format migration later; the TOML preview is removed in the same change.
+- Maintainability: no format migration later. The TOML preview is removed in the same change.
 
 ## Alternatives that were rejected
 
@@ -32,5 +32,5 @@ All future registry documents (entries, keys, namespaces, index, root) are JSON 
 
 ## References
 
-- `keys/developers/xila.json`
-- https://github.com/xila-project/registry/pull/5
+- `keys/developers/xila.json`.
+- https://github.com/xila-project/registry/pull/5.
