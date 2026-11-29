@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-02
-- Source: Recorded (https://github.com/xila-project/registry/pull/7, https://github.com/xila-project/registry/pull/10, https://github.com/xila-project/registry/blob/main/docs/architecture.md, https://github.com/xila-project/registry/blob/main/tools/xila-package.sh)
+- Source: Recorded (https://github.com/xila-project/registry/pull/7, https://github.com/xila-project/registry/pull/10, https://github.com/xila-project/registry/blob/main/documentation/architecture.md, https://github.com/xila-project/registry/blob/main/tools/xila-package.sh)
 - Crates: all
 - Review trigger: the pinned package_manager revision changes the format
 

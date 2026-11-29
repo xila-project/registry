@@ -30,7 +30,7 @@ There is deliberately **no mandatory search** endpoint or dynamic server; a sear
 
 Devices trust only the registry's **root key**. The root key is kept offline and signs only `root.json`. `root.json` lists the online **repository keys**. A repository key signs registry entries, developer keys, namespace files and the index. A device pins `root.pub` and verifies: root key, then repository key (from `root.json`), then developer key (authorized by the namespace file covering the identifier, or by the legacy `xila.<name>` grant, and by its package kinds), then package signature, then file hashes. The root key only delegates. Two keys sign what a device installs: the developer signature stays on the archive end to end, and the repository key vouches for both the entry and the developer key.
 
-The formats and checks are specified in [package_manager's registry trust model](https://github.com/xila-project/package_manager/blob/main/docs/registry-trust.md):
+The formats and checks are specified in [package_manager's registry trust model](https://github.com/xila-project/package_manager/blob/main/documentation/registry-trust.md):
 
 - `root.json`, signed offline by the **root key**, names the keys allowed to sign the next root and the online **repository keys**;
 - the repository key signs every entry, developer key and namespace file (detached `.sig`), and an **index** (snapshot of every file's hash) with an increasing **version** and an **expiry**, so devices reject stale, rolled-back or mixed metadata.
