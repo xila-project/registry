@@ -8,7 +8,7 @@
 
 ## Context
 
-The format 1 entries carried `minimum_xila_abi` (application binary interface). Package_manager replaced that field with the Xila version. The entries also identified packages with the two-component `xila.<name>` form. Native executables run fully trusted on microcontrollers without a memory protection unit. A developer key that can publish WebAssembly (Wasm) must not silently publish native executables.
+The format 1 entries carried `minimum_xila_abi` (application binary interface). Package_manager replaced that field with the Xila version. The entries also identified packages with the two-component `xila.<name>` form. Native executables run fully trusted on microcontrollers without a memory protection unit (core#334: native code without a memory protection unit is trusted, and untrusted applications stay WebAssembly). A developer key that can publish WebAssembly (Wasm) must not silently publish native executables.
 
 ## Decision
 
@@ -36,3 +36,4 @@ Breaking format migrations are allowed before Xila 1.0. They are recorded here. 
 - `tools/check_immutable.sh`, `tools/rehearse_signing.sh`.
 - https://github.com/xila-project/registry/pull/14.
 - https://github.com/xila-project/package_manager/pull/82.
+- [Runtime-loadable native executables, versioned ABI, SDK and optional dynamic linking](https://github.com/xila-project/core/issues/334).
