@@ -12,6 +12,8 @@ Devices and developers need to find released packages and their archives. A runn
 
 ## Decision
 
+The repository was renamed from `packages` to `registry` on 2026-11-02 (package_manager pull request #46, registry pull request #6); earlier history uses the old name.
+
 This repository is metadata only, like the `crates.io-index`. It holds one entry per released package version and the developer keys allowed to publish them. The `.xpk` archives stay in each project's own GitHub releases. The repository is served as static files at `registry.xila.dev`, so a client fetches exactly the entry it needs. There is deliberately no search endpoint, no database and no running server; a search index can be added later without changing lookup. The layout is: `root.pub`, `root.json` and `root.json.sig` at the root; `keys/developers/<id>.json` for developer keys; `packages/<identifier, dots as />/<version>.json` for entries. Publication adds `index.json` and a `.sig` next to every key and entry; those files are not committed. Because entries pin each archive by SHA-256 and size, any mirror or CDN can serve the archives without being trusted.
 
 ## Impact on the design priorities
@@ -35,3 +37,4 @@ Any static host works for a registry (GitHub repository, Pages, any HTTP server,
 
 - `README.md`, `docs/architecture.md`
 - https://github.com/xila-project/registry/issues/3
+- https://github.com/xila-project/package_manager/pull/46
