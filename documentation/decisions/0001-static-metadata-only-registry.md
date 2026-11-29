@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-10-26
-- Source: Recorded (https://github.com/xila-project/registry/pull/1, https://github.com/xila-project/registry/issues/3, https://github.com/xila-project/registry/blob/main/README.md, https://github.com/xila-project/registry/blob/main/docs/architecture.md)
+- Source: Recorded (https://github.com/xila-project/registry/pull/1, https://github.com/xila-project/registry/issues/3, https://github.com/xila-project/registry/blob/main/README.md, https://github.com/xila-project/registry/blob/main/documentation/architecture.md)
 - Crates: all
 - Review trigger: the registry needs a summary file or a search endpoint
 
@@ -39,6 +39,6 @@ Any static host works for a registry (GitHub repository, Pages, any HTTP server,
 
 ## References
 
-- `README.md`, `docs/architecture.md`.
+- `README.md`, `documentation/architecture.md`.
 - https://github.com/xila-project/registry/issues/3.
 - https://github.com/xila-project/package_manager/pull/46.

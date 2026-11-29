@@ -11,7 +11,7 @@
 
 This repository is the package registry for [Xila](https://github.com/xila-project/core): **metadata only**, like `crates.io-index`. It holds one entry per released package version and the developer keys allowed to publish them; the `.xpk` archives stay where each project releases them. It is served as static files at [registry.xila.dev](https://registry.xila.dev/), so a client fetches exactly the entry it needs: no search service, database or running server.
 
-Devices trust only the registry's **root key**. The published metadata is signed: `root.json` by the offline root key, and `index.json`, every entry, every developer key and every namespace file by the repository key, during publication. See [security and architecture](docs/architecture.md).
+Devices trust only the registry's **root key**. The published metadata is signed: `root.json` by the offline root key, and `index.json`, every entry, every developer key and every namespace file by the repository key, during publication. See [security and architecture](documentation/architecture.md).
 
 ## Layout
 
@@ -24,7 +24,7 @@ packages/<identifier, dots as />/<version>.json registry entries
 
 Publication adds `index.json` and a `.sig` next to every key, namespace file and entry; they are not committed.
 
-For example, `xila.pixel-painter` 0.2.1 is `packages/xila/pixel-painter/0.2.1.json`. The formats are defined in [`xila-project/package_manager`](https://github.com/xila-project/package_manager): [registry entry](https://github.com/xila-project/package_manager/blob/main/schemas/registry-entry.schema.json) (format 2, which records the minimum Xila version as `xila_version`), [developer key](https://github.com/xila-project/package_manager/blob/main/schemas/developer-key.schema.json) and [namespace file](https://github.com/xila-project/package_manager/blob/main/schemas/registry-namespace.schema.json); the identifier and namespace rules are in its [registry trust model](https://github.com/xila-project/package_manager/blob/main/docs/registry-trust.md#identifiers-and-namespaces).
+For example, `xila.pixel-painter` 0.2.1 is `packages/xila/pixel-painter/0.2.1.json`. The formats are defined in [`xila-project/package_manager`](https://github.com/xila-project/package_manager): [registry entry](https://github.com/xila-project/package_manager/blob/main/schemas/registry-entry.schema.json) (format 2, which records the minimum Xila version as `xila_version`), [developer key](https://github.com/xila-project/package_manager/blob/main/schemas/developer-key.schema.json) and [namespace file](https://github.com/xila-project/package_manager/blob/main/schemas/registry-namespace.schema.json); the identifier and namespace rules are in its [registry trust model](https://github.com/xila-project/package_manager/blob/main/documentation/registry-trust.md#identifiers-and-namespaces).
 
 - A **package identifier** is reverse-DNS with at least three components, such as `example.xila.weather`. A **namespace file** `namespaces/<namespace>.json` names the owner of a namespace and the developer keys that may publish in it. Xila's own packages still use the legacy two-component `xila.<name>` identifiers, which need no namespace file and are granted by `"namespaces": ["xila"]` in the developer key.
 - A **developer key** (`id`, `author`, Ed25519 `public_key`, optional legacy `namespaces`, `kinds`) signs package manifests and may only publish identifiers that a namespace file grants it (or, through the legacy rule, `xila.<name>`) and whose kind is in its `kinds`. A package is **Wasm** when its target starts with `wasm32-` or `wasm64-` and **native** otherwise. Native code on a microcontroller without a memory protection unit runs fully trusted, so `native` is a separate, explicit grant that a maintainer reviews; a key without `kinds` may publish Wasm only.
@@ -32,7 +32,7 @@ For example, `xila.pixel-painter` 0.2.1 is `packages/xila/pixel-painter/0.2.1.js
 
 ## Publishing a version
 
-1. Release a signed `.xpk` in your project (for example with the [reusable packaging workflow](https://github.com/xila-project/package_manager/blob/main/docs/reusable-wasm-package-workflow.md)).
+1. Release a signed `.xpk` in your project (for example with the [reusable packaging workflow](https://github.com/xila-project/package_manager/blob/main/documentation/reusable-wasm-package-workflow.md)).
 2. Open the [**Submit a package**](https://github.com/xila-project/registry/issues/new?template=submit-package.yml) issue form. Give the HTTPS URL of the `.xpk`, optionally its SHA-256 (the value or the URL of its `.sha256` file), and your publisher identifier. A new publisher also gives its base64 Ed25519 public key and an author name.
 3. Read the comment of the **Package submission** workflow on the issue. It downloads the archive (HTTPS only, at most 16 MiB), verifies its signature with the pinned `xila-package`, generates the entry with `xila-package registry entry`, runs `tools/test.sh` and `tools/validate.sh`, and opens a pull request that closes the issue. If it refuses the submission, correct the issue description: the workflow runs again.
 
