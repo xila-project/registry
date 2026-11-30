@@ -83,8 +83,8 @@ validation, set `XILA_PACKAGE` to an existing builder executable.
 The publication job runs on approved main and weekly to renew the index.
 It uses the repository key from the `github-pages` environment to sign the
 entries and write a 30-day index. It verifies the signed site from the public
-root key before deployment. An empty format 4 catalog cannot replace the
-published site.
+root key before deployment. The publication script requires at least one
+entry for each of the ten official packages before signing.
 
 ## Format 4 cutover
 

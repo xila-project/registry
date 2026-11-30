@@ -31,6 +31,11 @@ Only the `build` job of the **Publish package registry** workflow signs. It runs
 
 The `github-pages` environment holds the only copy of the repository seed. Any change to the signing flow must keep the environment restricted to `main`.
 
+The format 4 catalog replaces the format 2 catalog as a whole. After validation,
+`tools/sign.sh` requires one entry per official `dev.xila` package before it
+accesses the repository seed. This also applies to scheduled runs. A partial
+catalog leaves the published site in place, even if its entries merge separately.
+
 ## References
 
 - `tools/sign.sh`, `.github/workflows/publish.yml`.
