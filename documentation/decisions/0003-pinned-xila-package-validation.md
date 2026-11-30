@@ -36,3 +36,10 @@ Bumping `PACKAGE_MANAGER_REVISION` is the only change needed here when the forma
 - `tools/validate.sh`, `tools/xila-package.sh`.
 - https://github.com/xila-project/registry/pull/7.
 - https://github.com/xila-project/package_manager/pull/47.
+
+## Update for registry entry format 4
+
+The digest pin applies to the Linux executable from the Package Manager
+builder release. Validation verifies the installed or cached executable
+before use. Package Manager v0.5.0 validates format 4 entries and package
+key rotations against the approved registry state.

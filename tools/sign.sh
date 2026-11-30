@@ -10,6 +10,12 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 builder="$(bash tools/xila-package.sh)"
 
+# Keep the current site live until format 4 entries have been approved.
+if [[ ! -d packages ]] || [[ -z "$(find packages -type f -name '*.json' -print -quit)" ]]; then
+  echo "No format 4 entries to publish" >&2
+  exit 1
+fi
+
 : "${XILA_REGISTRY_SIGNING_SEED_B64:?repository signing seed is not set}"
 secrets="$(mktemp -d)"
 trap 'rm -rf "$secrets"' EXIT

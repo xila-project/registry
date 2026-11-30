@@ -2,7 +2,7 @@
 # Read the fields of a "Submit a package" issue form.
 #
 # usage: tools/parse_submission_issue.sh <issue-event.json>
-#   Prints archive-url, archive-sha256, publisher, public-key and author as
+#   Prints archive-url, archive-sha256 and public-key as
 #   name=value lines (for $GITHUB_OUTPUT). The issue body is untrusted: each
 #   value is the text under its form heading, with white space collapsed to
 #   single spaces (so it holds no line break), at most 1024 characters.
@@ -21,6 +21,4 @@ field() { # <form heading>
 
 printf 'archive-url=%s\n' "$(field 'Archive URL')"
 printf 'archive-sha256=%s\n' "$(field 'Archive SHA-256')"
-printf 'publisher=%s\n' "$(field 'Publisher identifier')"
-printf 'public-key=%s\n' "$(field 'Developer public key')"
-printf 'author=%s\n' "$(field 'Author name')"
+printf 'public-key=%s\n' "$(field 'Package public key')"
