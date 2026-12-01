@@ -35,9 +35,7 @@ jobs:
     outputs:
       archive-url: ${{ steps.parse.outputs.archive-url }}
       archive-sha256: ${{ steps.parse.outputs.archive-sha256 }}
-      publisher: ${{ steps.parse.outputs.publisher }}
       public-key: ${{ steps.parse.outputs.public-key }}
-      author: ${{ steps.parse.outputs.author }}
     steps:
       - name: "Setup | Checkout registry"
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -66,8 +64,6 @@ jobs:
     with:
       archive-url: ${{ needs.parse.outputs.archive-url }}
       archive-sha256: ${{ needs.parse.outputs.archive-sha256 }}
-      publisher: ${{ needs.parse.outputs.publisher }}
       public-key: ${{ needs.parse.outputs.public-key }}
-      author: ${{ needs.parse.outputs.author }}
       submitter: ${{ github.event.issue.user.login }}
       issue: ${{ github.event.issue.number }}

@@ -8,8 +8,23 @@ set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
-builder="$(bash tools/xila-package.sh)"
 
+# Validation checks the entry format and that each entry matches its path.
+# Keep the current site live until all official packages have an entry.
+official=(calculator clock digits pixel-painter synth text-editor weather dashboard home-assistant shortcuts)
+for package in "${official[@]}"; do
+  directory="packages/dev/xila/$package"
+  entry=
+  if [[ -d "$directory" ]]; then
+    entry="$(find "$directory" -maxdepth 1 -type f -name '*.json' -print -quit)"
+  fi
+  if [[ -z "$entry" ]]; then
+    echo "Missing format 4 entry for dev.xila.$package. Publication stopped." >&2
+    exit 1
+  fi
+done
+
+builder="$(bash tools/xila-package.sh)"
 : "${XILA_REGISTRY_SIGNING_SEED_B64:?repository signing seed is not set}"
 secrets="$(mktemp -d)"
 trap 'rm -rf "$secrets"' EXIT

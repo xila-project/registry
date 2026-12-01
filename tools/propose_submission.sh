@@ -18,8 +18,7 @@
 #   SUBMISSION_RUN_URL     URL of the workflow run (status link)
 #
 # This job never reads the archive. It accepts only the files that a
-# submission may add (the entry, the developer key of the publisher and an
-# io.github.<account> namespace file), refuses anything else, and validates
+# submission may add (one package entry), refuses anything else, and validates
 # the final tree offline with the pinned, digest-verified xila-package before
 # it records the status or merges (issue #24).
 set -euo pipefail
@@ -36,11 +35,9 @@ result="$submission/result.json"
 outcome="$(jq -r '.outcome' "$result")"
 identifier="$(jq -r '.identifier' "$result")"
 version="$(jq -r '.version' "$result")"
-publisher="$(jq -r '.publisher' "$result")"
 case "$outcome" in automatic | review) ;; *) echo "nothing to propose for outcome $outcome" >&2; exit 1 ;; esac
-[[ "$identifier" =~ ^[a-z0-9_-]+(\.[a-z0-9_-]+)+$ ]] || { echo "invalid identifier" >&2; exit 1; }
+[[ "$identifier" =~ ^[a-z0-9_-]+(\.[a-z0-9_-]+){2,}$ ]] || { echo "invalid identifier" >&2; exit 1; }
 [[ "$version" =~ ^[A-Za-z0-9+-]+(\.[A-Za-z0-9+-]+)*$ ]] || { echo "invalid version" >&2; exit 1; }
-[[ "$publisher" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?$ ]] || { echo "invalid publisher" >&2; exit 1; }
 entry="packages/${identifier//.//}/$version.json"
 [[ "$(jq -r '.entry' "$result")" == "$entry" ]] || { echo "the entry path does not match the identifier and version" >&2; exit 1; }
 
@@ -48,20 +45,11 @@ entry="packages/${identifier//.//}/$version.json"
 mapfile -t files < <(jq -r '.files[]' "$result" | sort)
 mapfile -t present < <(cd "$submission/files" && find . -mindepth 1 \( -type f -o -type l \) -printf '%P\n' | sort)
 [[ "${files[*]}" == "${present[*]}" ]] || { echo "the uploaded files differ from the listed files" >&2; exit 1; }
-[[ " ${files[*]} " == *" $entry "* ]] || { echo "the submission has no entry" >&2; exit 1; }
-for file in "${files[@]}"; do
-  if [[ "$file" != "$entry" && "$file" != "keys/developers/$publisher.json" \
-    && ! "$file" =~ ^namespaces/io\.github\.[a-z0-9]([a-z0-9-]{0,37}[a-z0-9])?\.json$ ]]; then
-    echo "a submission may not add $file" >&2; exit 1
-  fi
-  source="$submission/files/$file"
-  [[ -f "$source" && ! -L "$source" && "$(stat -c %s "$source")" -le 65536 ]] || { echo "$file is not a small regular file" >&2; exit 1; }
-  jq -e . "$source" >/dev/null || { echo "$file is not JSON" >&2; exit 1; }
-  [[ ! -e "$file" ]] || { echo "$file already exists" >&2; exit 1; }
-done
-if [[ "$outcome" == automatic && "${files[*]}" != "$entry" ]]; then
-  echo "an automatic submission adds the entry only" >&2; exit 1
-fi
+[[ ${#files[@]} -eq 1 && "${files[0]}" == "$entry" ]] || { echo "a submission may add only its entry" >&2; exit 1; }
+source="$submission/files/$entry"
+[[ -f "$source" && ! -L "$source" && "$(stat -c %s "$source")" -le 65536 ]] || { echo "$entry is not a small regular file" >&2; exit 1; }
+jq -e . "$source" >/dev/null || { echo "$entry is not JSON" >&2; exit 1; }
+[[ ! -e "$entry" ]] || { echo "$entry already exists" >&2; exit 1; }
 
 [[ "$(git status --porcelain)" == "" ]] || { echo "the checkout has uncommitted changes" >&2; exit 1; }
 for file in "${files[@]}"; do
@@ -75,7 +63,9 @@ unexpected="$(git status --porcelain | grep -v '^A  ' || true)"
 branch="submission/$identifier/$version"
 title="feat(packages): add $identifier $version"
 body="$(mktemp)"
-trap 'rm -f "$body"' EXIT
+previous="$(mktemp -d)"
+trap 'rm -f -- "$body"; rm -rf -- "$previous"' EXIT
+git archive HEAD | tar -x -C "$previous"
 {
   # Machine-readable outcome marker, read when a later submission supersedes
   # this pull request (issue #25).
@@ -88,7 +78,6 @@ trap 'rm -f "$body"' EXIT
     jq -r '.reasons[]' "$result" | tr -d '`' | head -n 20
     printf '```\n\n'
   fi
-  printf -- '- Publisher: `%s`\n' "$publisher"
   printf -- '- Archive: `%s`\n' "$(jq -r '.archive.url' "$entry")"
   printf -- '- SHA-256: `%s`\n' "$(jq -r '.archive.sha256' "$entry")"
   printf -- '- Files: %s\n' "$(printf '`%s` ' "${files[@]}")"
@@ -111,7 +100,7 @@ head="$(git rev-parse HEAD)"
 # which this job never reads. tools/xila-package.sh refuses a binary whose
 # digest is not the pinned one.
 builder="$(bash tools/xila-package.sh)"
-"$builder" registry check .
+"$builder" registry check . --previous "$previous"
 
 remote_branch="$(git ls-remote --heads origin "refs/heads/$branch")"
 branch_sha="${remote_branch%%$'\t'*}"
@@ -126,7 +115,7 @@ if [[ -n "$remote_branch" ]]; then
   review_pull_request="$(jq -r --arg branch_sha "$branch_sha" \
     '[.[] | select(.isCrossRepository == false and .author.login == "app/github-actions" and .author.is_bot == true and .headRefOid == $branch_sha and ((.body // "") | split("\n")[0] | rtrimstr("\r")) == "<!-- package-submission-outcome: review -->")] | .[0].url // ""' \
     <<<"$open_pull_requests")"
-  # An automatic submission is signed by the registered key and is a release
+  # An automatic submission is signed by the current package key and is a release
   # asset of the source repository, so it supersedes such a pull request on
   # the same branch (issue #25): delete the branch and close the pull request
   # with a comment, then continue. Only the outcome "automatic" may do this.
@@ -143,7 +132,7 @@ if [[ -n "$remote_branch" ]]; then
       git -c "http.https://github.com/.extraheader=$authorization" push --quiet \
         --force-with-lease="refs/heads/$branch:$branch_sha" origin ":refs/heads/$branch"
       gh pr comment "$review_pull_request" --repo "$GITHUB_REPOSITORY" --body \
-        "Superseded by an automatic submission of the same version: its archive is a signed release of the source repository by the registered developer key, so this review is no longer needed. The branch was deleted and this pull request is closed (registry issue #25)."
+        "Superseded by an automatic submission of the same version: its archive is a signed release of the source repository by the current package key, so this review is no longer needed. The branch was deleted and this pull request is closed (registry issue #25)."
       # Close only if the pull request is still open.
       if [[ "$(gh pr view "$review_pull_request" --repo "$GITHUB_REPOSITORY" --json state --jq .state)" == OPEN ]]; then
         gh pr close "$review_pull_request" --repo "$GITHUB_REPOSITORY"

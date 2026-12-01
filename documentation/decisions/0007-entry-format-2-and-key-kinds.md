@@ -37,3 +37,14 @@ Breaking format migrations are allowed before Xila 1.0. They are recorded here. 
 - https://github.com/xila-project/registry/pull/14.
 - https://github.com/xila-project/package_manager/pull/82.
 - [Runtime-loadable native executables, versioned ABI, SDK and optional dynamic linking](https://github.com/xila-project/core/issues/334).
+
+## Superseded for registry entry format 4
+
+See [registry issue #3](https://github.com/xila-project/registry/issues/3)
+and [Package Manager issue #95](https://github.com/xila-project/package_manager/issues/95).
+Package Manager format 4 pins a key per package and accepts a rotation
+signed by that package's previous key. The approved format 2 entries and
+developer keys move byte for byte to `history/format-2/`. They are outside
+the active catalog because the format 4 builder rejects the old layout.
+Release archives remain available at their existing URLs. The submission
+workflow always sends native executables and first publications for review.

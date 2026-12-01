@@ -8,8 +8,8 @@ body:
       value: |
         Give the URL of a signed `.xpk` that you released. A workflow downloads it, verifies its signature, generates the registry entry, validates the registry and opens a pull request. It reports the result in a comment on this issue.
 
-        - A version of a registered publisher is merged and published automatically when the archive is a GitHub release asset of the source repository that the package names, its namespace and kind are granted to the key, and the version is new.
-        - A new publisher, a new key and every other case wait for a maintainer review.
+        - A new version is merged and published automatically when the archive uses the current package key and comes from a GitHub release of the source repository named in the manifest.
+        - The first version and releases from other sources require maintainer review. Submit key rotations through a maintainer pull request.
         - Published versions are immutable. To change a package, release and submit a new version.
 
         To correct a refused submission, edit this description: the workflow runs again.
@@ -29,31 +29,16 @@ body:
     validations:
       required: false
   - type: input
-    id: publisher
-    attributes:
-      label: Publisher identifier
-      description: Identifier of your developer key, `keys/developers/<publisher>.json`. Lowercase letters, digits and hyphens.
-      placeholder: example-developer
-    validations:
-      required: true
-  - type: input
     id: public-key
     attributes:
-      label: Developer public key
-      description: New publishers only. Your raw 32-byte Ed25519 public key in base64 (44 characters), for example `base64 -w0 developer.pub`. The new key may publish Wasm packages only.
+      label: Package public key
+      description: Raw 32-byte Ed25519 public key in base64 (44 characters), for example `base64 -w0 package.pub`.
     validations:
-      required: false
-  - type: input
-    id: author
-    attributes:
-      label: Author name
-      description: New publishers only. The name shown for your developer key.
-    validations:
-      required: false
+      required: true
   - type: checkboxes
     id: confirmation
     attributes:
       label: Confirmation
       options:
-        - label: I control the developer key that signed this archive, and I may publish this package.
+        - label: I control the package key that signed this archive, and I may publish this package.
           required: true
