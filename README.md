@@ -85,6 +85,8 @@ It uses the repository key from the `github-pages` environment to sign the
 entries and write a 30-day index. It verifies the signed site from the public
 root key before deployment. The publication script requires at least one
 entry for each of the ten official packages before signing.
+The builder also writes `catalog.json`, an unsigned summary of the entries
+for the package list of the website. Devices never read it.
 
 ## Format 4 cutover
 
