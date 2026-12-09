@@ -32,10 +32,16 @@ expect_failure() {
 
 # ---- Registry fixtures ---------------------------------------------------------
 
-"$builder" key generate "$work/wasm.seed" "$work/wasm.pub" >/dev/null
-"$builder" key generate "$work/native.seed" "$work/native.pub" >/dev/null
-"$builder" key generate "$work/release.seed" "$work/release.pub" >/dev/null
-public_key="$(base64 -w0 "$work/release.pub")"
+# Every fixture key uses the suite of the production keys. The throwaway key
+# files are tagged: the first byte is the suite, the rest is the key payload.
+suite=ed25519+slh-dsa-sha2-128s
+key_text() { # <public key file>: the canonical <suite>:<base64 payload> text
+  printf '%s:%s' "$suite" "$(tail -c +2 "$1" | base64 -w0)"
+}
+"$builder" key generate "$work/wasm.seed" "$work/wasm.pub" --suite "$suite" >/dev/null
+"$builder" key generate "$work/native.seed" "$work/native.pub" --suite "$suite" >/dev/null
+"$builder" key generate "$work/release.seed" "$work/release.pub" --suite "$suite" >/dev/null
+public_key="$(key_text "$work/release.pub")"
 
 registry="$work/registry"
 archives="$work/archives"
@@ -63,6 +69,26 @@ expect_success "format 4 packages verify with their own keys" check
 expect_failure "a legacy two-component identifier is refused" "invalid authoring metadata" \
   "$builder" bundle init "$work/source-legacy" xila.test 1.0.0 wasm32-wasip1 --xila-version 0.1 --standalone
 
+# ---- Package key suite policy --------------------------------------------------
+
+# A package key of the classical suite verifies as an entry, but the policy of
+# the root decides whether publication accepts it. The rehearsal takes the
+# package policy of root.json, and hybrid-required when there is none.
+classical="$work/classical-registry"
+"$builder" key generate "$work/classical.seed" "$work/classical.pub" >/dev/null
+"$builder" bundle init "$work/source-classical" example.test.classical 1.0.0 wasm32-wasip1 --xila-version 0.1 --standalone >/dev/null
+printf 'test payload classical' > "$work/source-classical/executables/main.wasm"
+"$builder" bundle build "$work/source-classical" "$work/source-classical.app" --signing-key "$work/classical.seed" >/dev/null
+"$builder" bundle archive "$work/source-classical.app" "$work/classical.xpk" >/dev/null
+mkdir -p "$classical/packages/example/test/classical"
+"$builder" registry entry "$work/classical.xpk" "$work/classical.pub" https://example.com/classical.xpk \
+  "$classical/packages/example/test/classical/1.0.0.json" >/dev/null
+expect_failure "a classical package key is refused when the root requires hybrid package keys" "not authorized" \
+  bash "$root/tools/rehearse_signing.sh" "$classical"
+printf '{"package_policy":"ed25519-or-hybrid"}' > "$classical/root.json"
+expect_success "a classical package key is accepted when the root allows both suites" \
+  bash "$root/tools/rehearse_signing.sh" "$classical"
+
 # ---- Immutable archives -------------------------------------------------------
 
 wasm_archive="$archives/example.test.wasm-1.0.0-wasm32-wasip1.xpk"
@@ -81,9 +107,9 @@ expect_success "the restored archive is accepted again" check
 expect_success "every entry signs and verifies from a root key" \
   bash "$root/tools/rehearse_signing.sh" "$registry"
 
-"$builder" key generate "$work/root.seed" "$work/root.pub" >/dev/null
-"$builder" key generate "$work/repository.seed" "$work/repository.pub" >/dev/null
-"$builder" key generate "$work/rogue.seed" "$work/rogue.pub" >/dev/null
+"$builder" key generate "$work/root.seed" "$work/root.pub" --suite "$suite" >/dev/null
+"$builder" key generate "$work/repository.seed" "$work/repository.pub" --suite "$suite" >/dev/null
+"$builder" key generate "$work/rogue.seed" "$work/rogue.pub" --suite "$suite" >/dev/null
 "$builder" registry root "$work/root.seed" test-root "$work/repository.pub" test-repository 1 \
   "$registry/root.json" >/dev/null
 sign() { "$builder" registry sign "$registry" "$work/root.pub" "$1" "$2" --expires-in-days 1; }
@@ -379,9 +405,9 @@ expect_success "a different SHA-256 is refused" \
   outcome invalid submit "$release_url" "$release_archive" SUBMISSION_ARCHIVE_SHA256="$(printf '0%.0s' {1..64})"
 expect_success "a published version is a duplicate" \
   outcome duplicate submit "https://example.com/releases/example.test.wasm-1.0.0-wasm32-wasip1.xpk" \
-  "$archives/example.test.wasm-1.0.0-wasm32-wasip1.xpk" SUBMISSION_PUBLIC_KEY="$(base64 -w0 "$work/wasm.pub")"
+  "$archives/example.test.wasm-1.0.0-wasm32-wasip1.xpk" SUBMISSION_PUBLIC_KEY="$(key_text "$work/wasm.pub")"
 expect_success "an archive signed with a different key is refused" \
-  outcome invalid submit "$release_url" "$release_archive" SUBMISSION_PUBLIC_KEY="$(base64 -w0 "$work/native.pub")"
+  outcome invalid submit "$release_url" "$release_archive" SUBMISSION_PUBLIC_KEY="$(key_text "$work/native.pub")"
 expect_success "a missing public key is refused" \
   outcome invalid submit "$release_url" "$release_archive" SUBMISSION_PUBLIC_KEY=
 
@@ -389,7 +415,7 @@ expect_success "a missing public key is refused" \
 first_publication() { # <identifier>
   local identifier="$1" archive_name="$1-1.0.0-wasm32-wasip1.xpk"
   local source="$work/source-$identifier"
-  "$builder" key generate "$source.seed" "$source.pub" >/dev/null
+  "$builder" key generate "$source.seed" "$source.pub" --suite "$suite" >/dev/null
   "$builder" bundle init "$source" "$identifier" 1.0.0 wasm32-wasip1 --xila-version 0.1 --standalone >/dev/null
   printf 'test payload new' > "$source/executables/main.wasm"
   "$builder" bundle build "$source" "$source.app" --signing-key "$source.seed" >/dev/null
@@ -398,7 +424,7 @@ first_publication() { # <identifier>
 first_publication io.github.submitter.tool
 new_name="io.github.submitter.tool-1.0.0-wasm32-wasip1.xpk"
 new_url="https://github.com/submitter/tool/releases/download/v1.0.0/$new_name"
-new_public_key="$(base64 -w0 "$work/source-io.github.submitter.tool.pub")"
+new_public_key="$(key_text "$work/source-io.github.submitter.tool.pub")"
 expect_success "a first GitHub package waits for review" \
   outcome review submit "$new_url" "$work/submission-archives/$new_name" SUBMISSION_PUBLIC_KEY="$new_public_key"
 expect_success "a first publication adds a single entry" \
@@ -412,7 +438,7 @@ official_name="dev.xila.test-1.0.0-wasm32-wasip1.xpk"
 official_url="https://github.com/xila-project/applications/releases/download/xila.test-v1.0.0/$official_name"
 expect_success "a first official package waits for review after the domain proof check" \
   outcome review submit "$official_url" "$work/submission-archives/$official_name" \
-  SUBMISSION_PUBLIC_KEY="$(base64 -w0 "$work/source-dev.xila.test.pub")"
+  SUBMISSION_PUBLIC_KEY="$(key_text "$work/source-dev.xila.test.pub")"
 
 refused() { # <pattern> <NAME=value ...>: refused before any download
   local pattern="$1"; shift
@@ -430,6 +456,30 @@ done
 expect_success "an invalid SHA-256 is refused" refused "SHA-256 must be" SUBMISSION_ARCHIVE_SHA256=1234
 # shellcheck disable=SC2016 # A literal command substitution, as untrusted input.
 expect_success "an invalid public key is refused" refused "public key must be" SUBMISSION_PUBLIC_KEY='$(id)'
+
+# The submitted key must be the canonical <suite>:<base64 payload> text. A
+# padding bit that is not zero gives another text for the same key. The base64
+# tool of the runner or the comparison with the entry refuses it.
+alphabet=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/
+last_digit="${public_key:${#public_key}-3:1}"
+before_last_digit="${alphabet%%"$last_digit"*}"
+alias_key="${public_key::${#public_key}-3}${alphabet:${#before_last_digit}+1:1}=="
+expect_success "a raw base64 key is refused" \
+  refused "a raw base64 key is not accepted" SUBMISSION_PUBLIC_KEY="$(tail -c +2 "$work/release.pub" | head -c 32 | base64 -w0)"
+expect_success "a key of an unsupported suite is refused" \
+  refused "public key must be <suite>" SUBMISSION_PUBLIC_KEY="ml-dsa-44:${public_key#*:}"
+expect_success "a key without a suite is refused" \
+  refused "public key must be <suite>" SUBMISSION_PUBLIC_KEY="${public_key#*:}"
+expect_success "a key with an empty suite is refused" \
+  refused "public key must be <suite>" SUBMISSION_PUBLIC_KEY=":${public_key#*:}"
+expect_success "a key with a payload that is not base64 is refused" \
+  refused "not valid base64" SUBMISSION_PUBLIC_KEY="${public_key::${#public_key}-4}!!!="
+expect_success "a key of the wrong length is refused" \
+  refused "not a valid $suite key" SUBMISSION_PUBLIC_KEY="${public_key::${#public_key}-8}"
+expect_success "a key with a different suite than its length is refused" \
+  refused "not a valid ed25519 key" SUBMISSION_PUBLIC_KEY="ed25519:${public_key#*:}"
+expect_success "a key whose base64 text is not canonical is refused" \
+  refused "not valid base64\|not in canonical form" SUBMISSION_PUBLIC_KEY="$alias_key"
 
 report_refused() {
   local status=0

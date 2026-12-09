@@ -2,8 +2,10 @@
 # Sign the validated registry into _site with the repository key.
 #
 # usage: XILA_REGISTRY_SIGNING_SEED_B64=… tools/sign.sh
-#   The seed is the base64 of a raw 32-byte Ed25519 seed whose public key is a
-#   repository key of root.json. Run tools/validate.sh first.
+#   The seed is the base64 of a tagged seed file (`xila-package key generate`
+#   writes it) whose public key is a repository key of root.json. The production
+#   repository key uses the suite ed25519+slh-dsa-sha2-128s. Run
+#   tools/validate.sh first.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

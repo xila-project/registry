@@ -9,7 +9,10 @@
 #   SUBMISSION_ARCHIVE_URL     HTTPS URL of the released .xpk (required)
 #   SUBMISSION_ARCHIVE_SHA256  SHA-256 of the archive, or HTTPS URL of its
 #                              .sha256 file (optional)
-#   SUBMISSION_PUBLIC_KEY      base64 raw Ed25519 package public key (required)
+#   SUBMISSION_PUBLIC_KEY      suite-tagged package public key (required), as
+#                              written in registry entries and in the
+#                              Applications key pins: <suite>:<base64 payload>,
+#                              for example ed25519+slh-dsa-sha2-128s:<base64>
 #   SUBMISSION_SUBMITTER       GitHub account that submitted (from GitHub,
 #                              not from the form; used for io.github.<account>)
 #
@@ -101,8 +104,20 @@ if [[ -n "$digest" ]]; then
     refuse "the SHA-256 must be 64 hexadecimal digits or an HTTPS URL that ends with .sha256"
   fi
 fi
-if [[ ! "$public_key" =~ ^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$ ]]; then
-  refuse "the public key must be the base64 form of a raw 32-byte Ed25519 key (44 characters, ending with =)"
+# The key has the form <suite>:<base64 payload>. The builder owns the format.
+# This script only maps a suite name to its tag byte and writes the key file.
+# The builder then checks the file, and the canonical text that it writes in
+# the entry must equal the submitted text.
+suite_tag() { # <suite name>: print the tag byte of a supported suite
+  case "$1" in
+    ed25519) echo 1 ;;
+    ed25519+slh-dsa-sha2-128s) echo 5 ;;
+    *) return 1 ;;
+  esac
+}
+public_key_suite="${public_key%%:*}"
+if [[ ${#public_key} -gt 256 || "$public_key" != *:* ]] || ! public_key_tag="$(suite_tag "$public_key_suite")"; then
+  refuse "the public key must be <suite>:<base64 payload> with the suite ed25519 or ed25519+slh-dsa-sha2-128s, as in a registry entry (for example ed25519+slh-dsa-sha2-128s:<base64 of the 64 key bytes>); a raw base64 key is not accepted"
 fi
 if [[ -n "$submitter" && ! "$submitter" =~ ^[A-Za-z0-9-]{1,39}$ ]]; then
   refuse "the submitter is not a GitHub account name"
@@ -137,8 +152,16 @@ fi
 
 # ---- Entry --------------------------------------------------------------------------
 
-printf '%s' "$public_key" | base64 --decode > "$work/package.pub"
 builder="$(bash tools/xila-package.sh)"
+{
+  printf '%b' "\\x$(printf '%02x' "$public_key_tag")"
+  printf '%s' "${public_key#*:}" | base64 --decode
+} > "$work/package.pub" 2>/dev/null \
+  || refuse "the public key payload is not valid base64"
+# The builder checks the suite byte and the exact length of the key.
+if ! "$builder" registry fingerprint "$work/package.pub" >/dev/null 2>"$work/entry.error"; then
+  refuse "the public key is not a valid $public_key_suite key: $(head -c 300 "$work/entry.error" | tr '\r\n' ' ')"
+fi
 generate_entry() {
   if ! "$builder" registry entry "$archive" "$work/package.pub" "$url" "$work/entry.json" "$@" \
     2>"$work/entry.error"; then
@@ -146,6 +169,10 @@ generate_entry() {
   fi
 }
 generate_entry
+# The entry holds the canonical text of the key. A submitted text that decodes
+# to the same bytes but differs (for example, other padding bits) is refused.
+[[ "$(jq -r '.package_key.public_key' "$work/entry.json")" == "$public_key" ]] \
+  || refuse "the public key is not in canonical form; copy it from a registry entry or from the pin of the package"
 identifier="$(jq -r '.name' "$work/entry.json")"
 version="$(jq -r '.version' "$work/entry.json")"
 # xila-package enforces the schemas; check again before building a path.
