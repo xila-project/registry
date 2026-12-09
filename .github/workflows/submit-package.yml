@@ -24,7 +24,7 @@ on:
         type: string
         default: ""
       public-key:
-        description: Base64 raw Ed25519 public key of the package.
+        description: Package public key as <suite>:<base64 payload>.
         type: string
         required: true
       submitter:
@@ -50,7 +50,7 @@ on:
         type: string
         default: ""
       public-key:
-        description: Base64 raw Ed25519 public key of the package.
+        description: Package public key as <suite>:<base64 payload>.
         type: string
         required: true
       dry-run:
