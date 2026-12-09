@@ -32,7 +32,7 @@ body:
     id: public-key
     attributes:
       label: Package public key
-      description: Raw 32-byte Ed25519 public key in base64 (44 characters), for example `base64 -w0 package.pub`.
+      description: 'The key of the package as `<suite>:<base64 payload>`, as in a registry entry, for example `ed25519+slh-dsa-sha2-128s:` followed by the base64 of the 64 key bytes. To print it from a key file, run `printf "ed25519+slh-dsa-sha2-128s:%s\n" "$(tail -c +2 package.pub | base64 -w0)"`. A raw base64 key without a suite is refused.'
     validations:
       required: true
   - type: checkboxes
