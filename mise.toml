@@ -4,7 +4,7 @@
 # runner image. Keep rust_version in sync with xila-project/workspace
 # mise/shared.toml.
 [vars]
-rust_version = "1.97.0"
+rust_version = "1.100.0"
 
 [tools]
 rust = { version = "{{ vars.rust_version }}", profile = "minimal", targets = ["x86_64-unknown-linux-musl"] }
