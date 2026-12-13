@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """One-time migration of the official archive URLs to GitHub Pages.
 
-Rewrite each entry under <tree>/packages whose archive URL is a release asset
-of xila-project/applications to the GitHub Pages URL of the same file:
-https://xila-project.github.io/applications/packages/<identifier>/<version>/<file name>
-(package_manager#141). Only the URL changes. The SHA-256 and the size stay,
+Rewrite the archive URL of the ten official entries listed in MIGRATED from
+their Applications release asset to the GitHub Pages URL of the same file
+(package_manager#141). Only an entry whose name, version and URL match the
+list exactly changes, and only its URL changes. The SHA-256 and the size stay,
 so the device still verifies the same bytes.
 
 `tools/validate.sh` applies this rewrite to the approved tree of a pull
@@ -16,26 +16,46 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-import re
 import sys
 
-RELEASE = re.compile(
-    r"^https://github\.com/xila-project/applications/releases/download/[^/]+/(?P<file>[^/]+\.xpk)$"
+MIGRATED = (
+    ("dev.xila.calculator", "0.3.0"),
+    ("dev.xila.clock", "0.3.0"),
+    ("dev.xila.dashboard", "0.2.0"),
+    ("dev.xila.digits", "0.3.0"),
+    ("dev.xila.home-assistant", "0.2.0"),
+    ("dev.xila.pixel-painter", "0.3.0"),
+    ("dev.xila.shortcuts", "0.2.0"),
+    ("dev.xila.synth", "0.3.0"),
+    ("dev.xila.text-editor", "0.3.0"),
+    ("dev.xila.weather", "0.3.0"),
 )
-PAGES = "https://xila-project.github.io/applications/packages/{identifier}/{version}/{file}"
+RELEASE = "https://github.com/xila-project/applications/releases/download/xila.{short}-v{version}/{file}"
+PAGES = "https://xila-project.github.io/applications/packages/{name}/{version}/{file}"
+
+
+def urls(name: str, version: str) -> tuple[str, str]:
+    """Return the release URL and the Pages URL of one listed entry."""
+    file = f"{name}-{version}-wasm32-wasip1.xpk"
+    short = name.removeprefix("dev.xila.")
+    return (
+        RELEASE.format(short=short, version=version, file=file),
+        PAGES.format(name=name, version=version, file=file),
+    )
 
 
 def migrate(path: Path) -> bool:
     text = path.read_text(encoding="utf-8")
     entry = json.loads(text)
-    match = RELEASE.fullmatch(entry["archive"]["url"])
-    if match is None:
+    pair = (entry.get("name"), entry.get("version"))
+    if pair not in MIGRATED:
         return False
-    new = PAGES.format(identifier=entry["name"], version=entry["version"], file=match["file"])
-    old = json.dumps(entry["archive"]["url"])
-    if text.count(old) != 1:
+    old, new = urls(*pair)
+    if entry["archive"]["url"] != old:
+        return False
+    if text.count(json.dumps(old)) != 1:
         raise SystemExit(f"{path}: the archive URL is not unique in the entry")
-    path.write_text(text.replace(old, json.dumps(new)), encoding="utf-8")
+    path.write_text(text.replace(json.dumps(old), json.dumps(new)), encoding="utf-8")
     return True
 
 

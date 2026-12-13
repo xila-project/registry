@@ -208,9 +208,10 @@ source_url="$(jq -r '.metadata.source // ""' "$entry")"
 # (package_manager#141). Pages sends CORS headers, so web pages can download
 # the archive.
 repository=""
-if [[ "$url" =~ ^https://github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/releases/download/[^/]+/[^/]+$ ]]; then
+# A percent sign could encode a slash or a dot segment: such URLs wait for a review.
+if [[ "$url" =~ ^https://github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/releases/download/[^/%]+/[^/%]+$ ]]; then
   repository="${BASH_REMATCH[1],,}/${BASH_REMATCH[2],,}"
-elif [[ "$url" =~ ^https://([A-Za-z0-9-]+)\.github\.io/([A-Za-z0-9_.-]+)/packages/[^/]+/[^/]+/[^/]+\.xpk$ ]]; then
+elif [[ "$url" =~ ^https://([A-Za-z0-9-]+)\.github\.io/([A-Za-z0-9_.-]+)/packages/[^/%]+/[^/%]+/[^/%]+\.xpk$ ]]; then
   repository="${BASH_REMATCH[1],,}/${BASH_REMATCH[2],,}"
 fi
 if [[ -n "$repository" ]]; then
