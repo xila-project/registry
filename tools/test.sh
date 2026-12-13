@@ -372,6 +372,13 @@ expect_success "the review names the reason" \
   grep -q "not a GitHub release asset" "$work/submission-work/result.json"
 expect_success "a release of another repository waits for a review" \
   outcome review submit "https://github.com/someone/else/releases/download/v2.0.0/$release_name"
+expect_success "an archive on the GitHub Pages site of the source repository is automatic" \
+  outcome automatic submit "https://example.github.io/Release/packages/example.test.release/2.0.0/$release_name"
+expect_success "the entry records the GitHub Pages URL" \
+  test "$(jq -r '.archive.url' "$work/submission-work/files/packages/example/test/release/2.0.0.json")" \
+  = "https://example.github.io/Release/packages/example.test.release/2.0.0/$release_name"
+expect_success "an archive on the GitHub Pages site of another repository waits for a review" \
+  outcome review submit "https://someone.github.io/else/packages/example.test.release/2.0.0/$release_name"
 expect_success "a matching SHA-256 is accepted" \
   outcome automatic submit "$release_url" "$release_archive" \
   SUBMISSION_ARCHIVE_SHA256="$(sha256sum "$release_archive" | cut -d ' ' -f 1 | tr a-f A-F)"

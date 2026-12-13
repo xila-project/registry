@@ -32,6 +32,12 @@ from [registry.xila.dev](https://registry.xila.dev/). See the
 ## Publishing a version
 
 1. Build and publish a signed format 3 archive in the package's release.
+   Also publish it on an HTTPS host that sends CORS headers, so that web
+   pages can download it. The `publish-pages` option of the
+   [Package Manager packaging workflow](https://github.com/xila-project/package_manager/blob/main/documentation/reusable-wasm-package-workflow.md)
+   commits it to the GitHub Pages site of the repository. The official
+   packages use `https://xila-project.github.io/applications/packages/<identifier>/<version>/<file>`
+   ([package_manager#141](https://github.com/xila-project/package_manager/issues/141)).
 2. Open the [Submit a package form](https://github.com/xila-project/registry/issues/new?template=submit-package.yml).
    Give the HTTPS archive URL and the base64 encoding of its raw 32-byte
    Ed25519 public key. You can also give the archive SHA-256 or the URL of
@@ -47,8 +53,8 @@ For official packages, confirm that the submitted key matches the
 Applications release public key pin for that identifier.
 
 A later Wasm version can merge automatically if it uses the current package
-key and the archive comes from a GitHub release of the source repository
-named in the signed manifest. Native executables and releases from other
+key and the archive comes from a GitHub release or the GitHub Pages site of
+the source repository named in the signed manifest. Native executables and releases from other
 sources require review.
 
 To generate an entry for manual submission, use the public key and archive

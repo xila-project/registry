@@ -8,7 +8,8 @@ body:
       value: |
         Give the URL of a signed `.xpk` that you released. A workflow downloads it, verifies its signature, generates the registry entry, validates the registry and opens a pull request. It reports the result in a comment on this issue.
 
-        - A new version is merged and published automatically when the archive uses the current package key and comes from a GitHub release of the source repository named in the manifest.
+        - A new version is merged and published automatically when the archive uses the current package key and comes from a GitHub release or the GitHub Pages site of the source repository named in the manifest.
+        - Prefer a GitHub Pages URL, such as `https://<owner>.github.io/<repository>/packages/<name>/<version>/<file>.xpk`. GitHub Pages sends CORS headers, so web pages can download the archive. Release downloads work only on the device.
         - The first version and releases from other sources require maintainer review. Submit key rotations through a maintainer pull request.
         - Published versions are immutable. To change a package, release and submit a new version.
 
@@ -17,8 +18,8 @@ body:
     id: archive-url
     attributes:
       label: Archive URL
-      description: HTTPS URL of the released `.xpk` (at most 16 MiB), for example `https://github.com/<owner>/<repository>/releases/download/<tag>/<name>.xpk`.
-      placeholder: https://github.com/owner/repository/releases/download/tag/example.xila.weather-1.0.0-wasm32-wasip1.xpk
+      description: HTTPS URL of the released `.xpk` (at most 16 MiB), for example `https://<owner>.github.io/<repository>/packages/<name>/<version>/<name>-<version>-<target>.xpk`.
+      placeholder: https://owner.github.io/repository/packages/example.xila.weather/1.0.0/example.xila.weather-1.0.0-wasm32-wasip1.xpk
     validations:
       required: true
   - type: input
