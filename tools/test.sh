@@ -449,30 +449,6 @@ report_refused() {
 }
 expect_success "a refused submission is reported without backticks from the input" report_refused
 
-# ---- One-time archive URL migration (package_manager#141) ----------------------
-# Remove with tools/migrate_archive_urls.py in the next pull request.
-migration="$work/migration/packages/dev/xila"
-mkdir -p "$migration/clock" "$migration/weather"
-release_url_of() { # <short name> <version>
-  printf 'https://github.com/xila-project/applications/releases/download/xila.%s-v%s/dev.xila.%s-%s-wasm32-wasip1.xpk' "$1" "$2" "$1" "$2"
-}
-entry_with() { # <name> <version> <URL>
-  printf '{"name":"%s","version":"%s","archive":{"url":"%s","sha256":"%064d","size":1}}' "$1" "$2" "$3" 0
-}
-entry_with dev.xila.clock 0.3.0 "$(release_url_of clock 0.3.0)" > "$migration/clock/0.3.0.json"
-entry_with dev.xila.clock 0.4.0 "$(release_url_of clock 0.4.0)" > "$migration/clock/0.4.0.json"
-entry_with dev.xila.weather 0.3.0 "https://github.com/xila-project/applications/releases/download/xila.weather-v0.3.0/other.xpk" \
-  > "$migration/weather/0.3.0.json"
-cp -R "$migration" "$work/migration-before"
-python3 "$root/tools/migrate_archive_urls.py" "$work/migration" >/dev/null
-expect_success "a listed entry moves to its GitHub Pages URL and keeps its digest and size" \
-  test "$(cat "$migration/clock/0.3.0.json")" = \
-  "$(entry_with dev.xila.clock 0.3.0 https://xila-project.github.io/applications/packages/dev.xila.clock/0.3.0/dev.xila.clock-0.3.0-wasm32-wasip1.xpk)"
-expect_success "an unlisted version keeps its release URL" \
-  cmp "$work/migration-before/clock/0.4.0.json" "$migration/clock/0.4.0.json"
-expect_success "a listed version with another URL keeps it" \
-  cmp "$work/migration-before/weather/0.3.0.json" "$migration/weather/0.3.0.json"
-
 if [[ $failures -ne 0 ]]; then
   printf '%s validation test(s) failed\n' "$failures" >&2
   exit 1
