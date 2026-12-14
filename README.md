@@ -18,30 +18,50 @@ from [registry.xila.dev](https://registry.xila.dev/). See the
 
 - `root.pub`, `root.json` and `root.json.sig` identify the trusted keys.
 - `packages/<identifier with dots as slashes>/<version>.json` holds each
-  format 4 registry entry. The entry pins the archive digest, size and
+  format 5 registry entry. The entry pins the archive digest, size and
   package public key. It copies metadata from the signed manifest.
 - `rotations/<identifier with dots as slashes>/<generation>.json` and its
   detached signature record an approved package key rotation.
 - `claims/dev.xila.json` describes the official namespace. Validation
   checks [the ownership proof](https://www.xila.dev/.well-known/xila-namespace.txt)
   at the canonical website host.
-- `history/format-2/` holds the previous entries and developer keys.
-  These files stay in Git for reference. The format 4 site serves active
-  entries, rotations, the signed root and a signed format 2 index.
+- `history/format-2/` holds the format 2 entries and developer keys.
+  `history/format-4/` holds the format 4 entries. These files stay in Git
+  for reference. The format 5 site serves active entries, rotations, the
+  signed root and a signed format 3 index.
 
 ## Publishing a version
 
-1. Build and publish a signed format 3 archive in the package's release.
-   Also publish it on an HTTPS host that sends CORS headers, so that web
-   pages can download it. The `publish-pages` option of the
+1. Generate a key for the package with the hybrid suite, then build and
+   publish an archive that this key signs in the package's release.
+   The root of the registry sets the package suite policy. A
+   `hybrid-required` policy refuses a package key of another suite.
+
+   ```sh
+   xila-package key generate package.seed package.pub --suite ed25519+slh-dsa-sha2-128s
+   ```
+
+   Also publish the archive on an HTTPS host that sends CORS headers, so that
+   web pages can download it. The `publish-pages` option of the
    [Package Manager packaging workflow](https://github.com/xila-project/package_manager/blob/main/documentation/reusable-wasm-package-workflow.md)
    commits it to the GitHub Pages site of the repository. The official
    packages use `https://xila-project.github.io/applications/packages/<identifier>/<version>/<file>`
    ([package_manager#141](https://github.com/xila-project/package_manager/issues/141)).
 2. Open the [Submit a package form](https://github.com/xila-project/registry/issues/new?template=submit-package.yml).
-   Give the HTTPS archive URL and the base64 encoding of its raw 32-byte
-   Ed25519 public key. You can also give the archive SHA-256 or the URL of
-   its `.sha256` file.
+   Give the HTTPS archive URL and the public key of the package as
+   `<suite>:<base64 payload>`, the form that a registry entry and the
+   Applications key pins use. For the hybrid suite the payload is the 64 bytes
+   of the two public keys, without the suite byte of the key file. To print the
+   text from the key file, run:
+
+   ```sh
+   printf 'ed25519+slh-dsa-sha2-128s:%s\n' "$(tail -c +2 package.pub | base64 -w0)"
+   ```
+
+   The workflow refuses a raw base64 key without a suite, an unknown suite, a
+   payload of the wrong length and a text that is not canonical. The builder
+   reads the key. You can also give the archive SHA-256 or the URL of its
+   `.sha256` file.
 3. Read the result on the issue. If validation refuses the submission,
    edit the description to correct it and start another run.
 
@@ -49,20 +69,21 @@ A maintainer reviews the first publication of every package. The submission
 workflow checks the `dev.xila` domain proof or matches an
 `io.github.<account>` namespace to the submitting GitHub account. Submit
 other namespace claims and key rotations in a maintainer pull request.
-For official packages, confirm that the submitted key matches the
-Applications release public key pin for that identifier.
+For official packages, confirm that the submitted key text equals the
+Applications release public key pin (`packaging/public-keys.json`) for that
+identifier.
 
 A later Wasm version can merge automatically if it uses the current package
 key and the archive comes from a GitHub release or the GitHub Pages site of
 the source repository named in the signed manifest. Native executables and releases from other
 sources require review.
 
-To generate an entry for manual submission, use the public key and archive
-from the release:
+To generate an entry for manual submission, use the public key file and
+archive from the release:
 
 ```sh
-xila-package registry entry clock.xpk clock.pub https://example.com/clock.xpk packages/dev/xila/clock/0.3.0.json
-xila-package registry check-owner packages/dev/xila/clock/0.3.0.json claims/dev.xila.json
+xila-package registry entry clock.xpk clock.pub https://example.com/clock.xpk packages/dev/xila/clock/0.5.1.json
+xila-package registry check-owner packages/dev/xila/clock/0.5.1.json claims/dev.xila.json
 ```
 
 The first entry uses key generation 1. For rotations, follow the
@@ -82,25 +103,34 @@ the extracted executable.
 `tools/validate.sh` checks the namespace proof, downloads the active
 archives, and runs the builder's archive and rotation checks. On pull
 requests it also compares entries and rotations with the approved revision
-and checks that the archived format 2 metadata remains intact. Validation
+and checks that the archived format 2 and format 4 metadata remain intact. Validation
 rehearses signing with test keys and builds an unsigned preview. For local
 validation, set `XILA_PACKAGE` to an existing builder executable.
 
 The publication job runs on approved main and weekly to renew the index.
+The secret `XILA_REGISTRY_SIGNING_SEED_B64` holds the base64 of the tagged seed
+file of the repository key (`xila-package key generate` writes it). The
+validation rehearsal signs with throwaway keys of the hybrid suite and takes
+the package suite policy of `root.json`.
 It uses the repository key from the `github-pages` environment to sign the
 entries and write a 30-day index. It verifies the signed site from the public
 root key before deployment. The publication script requires at least one
-entry for each of the ten official packages before signing.
+entry for each of the twelve official packages before signing.
 The builder also writes `catalog.json`, an unsigned summary of the entries
 for the package list of the website. Devices never read it.
 
-## Format 4 cutover
+## Format 5 cutover
 
-Publish the v0.5.0 builder and pin the executable digest. After Applications
-publishes all ten signed format 3 archives, generate their
-`packages/dev/xila/<name>/<version>.json` entries. Review the namespace
-proof and the release public keys. Approve the ten entries together before
-the first format 4 publication. Keep the old format 2 archives in their
+The registry uses builder 0.6.0 and hybrid root and repository keys
+([decision 0011](documentation/decisions/0011-registry-format-5-cutover.md)).
+The first format 5 publication needs `root.pub`, `root.json` and
+`root.json.sig` of the hybrid root key. It also needs the signing secret of
+the matching repository key. Set both before the merge to `main`. The
+publication job refuses a `root.json` of format 1, and the published site
+then stays as it is.
+
+The hybrid root key does not continue the Ed25519 root key. Devices pin the
+new `root.pub` with a firmware update. Keep the older archives in their
 existing releases for devices that still use them.
 
 ## Root key
@@ -108,8 +138,13 @@ existing releases for devices that still use them.
 The root key is kept offline and only signs `root.json`:
 
 ```sh
-xila-package registry root root.seed root-2026 repository.pub repository-2026 <version> root.json
+xila-package registry root root.seed root-2026 repository.pub repository-2026 <version> root.json --package-policy hybrid-required
 ```
+
+The root seed and the repository seed are tagged seed files. The suite of
+each key comes from `xila-package key generate --suite`. The package policy
+of `root.json` names the suites that the repository key may authorize for
+package keys: `ed25519`, `ed25519-or-hybrid` or `hybrid-required`.
 
 Each new `root.json` needs a higher version and a root key of the previous one. Commit `root.json` and `root.json.sig`; `root.pub` is what devices pin.
 

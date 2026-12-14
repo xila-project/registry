@@ -22,8 +22,9 @@ if [[ $# -ge 1 ]]; then
   previous_arguments=(--previous "$previous")
   bash tools/check_immutable.sh "$1"
   base="$(git merge-base "$1" HEAD)"
-  # The format 2 tree is archived separately and has no format 4 entries.
-  if ! git cat-file -e "$base:keys" 2>/dev/null; then
+  # The format 5 cutover moves the format 4 entries to history/format-4. The
+  # builder cannot compare them with format 5 entries (decision 0011).
+  if git cat-file -e "$base:history/format-4" 2>/dev/null; then
     git archive "$base" | tar -x -C "$previous"
   fi
 fi

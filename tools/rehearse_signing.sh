@@ -5,7 +5,11 @@
 #   Signs a copy of packages/ and rotations/ with throwaway root and repository keys
 #   generated here, then verifies the result from the throwaway root public key
 #   the way a device does: every file listed in the index and signed by the
-#   repository key, with the approved package key for each entry. No real key or
+#   repository key, with the approved package key for each entry. The throwaway
+#   root and repository keys use the hybrid suite of the production keys. The
+#   throwaway root takes the package suite policy of the root.json of the
+#   registry (hybrid-required when it names none), so an entry whose package key
+#   the policy refuses fails here before it reaches publication. No real key or
 #   secret is involved, so it runs on pull requests. Real signing is
 #   tools/sign.sh, in the publication job only.
 set -euo pipefail
@@ -23,10 +27,15 @@ for directory in rotations packages; do
 done
 mkdir -p "$work/registry/packages"
 
-"$builder" key generate "$work/root.seed" "$work/root.pub" >/dev/null
-"$builder" key generate "$work/repository.seed" "$work/repository.pub" >/dev/null
+suite=ed25519+slh-dsa-sha2-128s
+policy=hybrid-required
+if [[ -f "$root/root.json" ]]; then
+  policy="$(jq -r '.package_policy // "hybrid-required"' "$root/root.json")"
+fi
+"$builder" key generate "$work/root.seed" "$work/root.pub" --suite "$suite" >/dev/null
+"$builder" key generate "$work/repository.seed" "$work/repository.pub" --suite "$suite" >/dev/null
 "$builder" registry root "$work/root.seed" test-root "$work/repository.pub" test-repository 1 \
-  "$work/registry/root.json" >/dev/null
+  "$work/registry/root.json" --package-policy "$policy" >/dev/null
 "$builder" registry sign "$work/registry" "$work/root.pub" "$work/repository.seed" "$work/site" \
   --expires-in-days 1 >/dev/null
 "$builder" registry verify-signed "$work/site" "$work/root.pub"

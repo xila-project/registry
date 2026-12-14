@@ -3,8 +3,8 @@
 # Set XILA_PACKAGE for local tests with an existing binary.
 set -euo pipefail
 
-BUILDER_VERSION=0.5.1
-XILA_PACKAGE_SHA256=93331bcfd703acec2c47daea8abb1918cbd09ee95e44d9561f9ca5cb54236f1f
+BUILDER_VERSION=0.6.0
+XILA_PACKAGE_SHA256=694c8cbbf42a5ad5f62618d88b56854824669ff03ee6992127a085527a6f4995
 archive_name=xila-package-x86_64-unknown-linux-gnu.tar.gz
 
 verify() {

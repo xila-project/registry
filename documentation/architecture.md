@@ -18,7 +18,7 @@ signs the record that authorizes the next key generation.
 The first publication requires evidence that the publisher controls the
 exact reverse-DNS namespace. The approved generation 1 entry establishes the
 package key. For example, `dev.xila.clock` is in the `dev.xila` namespace.
-Its version 0.3.0 entry is `packages/dev/xila/clock/0.3.0.json`. The registry
+Its version 0.5.1 entry is `packages/dev/xila/clock/0.5.1.json`. The registry
 checks the official domain proof and a maintainer reviews the public key.
 See the [Package Manager trust model](https://github.com/xila-project/package_manager/blob/main/documentation/registry-trust.md).
 
