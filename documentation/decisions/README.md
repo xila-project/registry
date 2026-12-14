@@ -14,3 +14,4 @@ This folder holds the decision records of this repository. Each record is one Ma
 | 0008 | Accept submissions through an issue form with guarded automatic publication | Accepted | 2026-11-24 |
 | 0009 | Rename the publisher xila-project to xila in a one-time migration | Accepted | 2026-11-24 |
 | 0010 | Submit package keys as suite-tagged text and let the builder read them | Accepted | 2026-12-09 |
+| 0011 | Move to registry entry format 5 and hybrid trust in one cutover | Accepted | 2026-12-14 |

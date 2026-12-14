@@ -65,7 +65,7 @@ package example.test.native thumbv7em-none-eabi executables/main.bin native
 package example.test.release wasm32-wasip1 executables/main.wasm release
 check() { "$builder" registry check "$registry" --archives "$archives" "$@"; }
 
-expect_success "format 4 packages verify with their own keys" check
+expect_success "format 5 packages verify with their own keys" check
 expect_failure "a legacy two-component identifier is refused" "invalid authoring metadata" \
   "$builder" bundle init "$work/source-legacy" xila.test 1.0.0 wasm32-wasip1 --xila-version 0.1 --standalone
 

@@ -13,7 +13,7 @@ cd "$root"
 
 # Validation checks the entry format and that each entry matches its path.
 # Keep the current site live until all official packages have an entry.
-official=(calculator clock digits pixel-painter synth text-editor weather dashboard home-assistant shortcuts)
+official=(calculator clock digits pixel-painter synth text-editor weather dashboard home-assistant shortcuts serpent tile-merge)
 for package in "${official[@]}"; do
   directory="packages/dev/xila/$package"
   entry=
@@ -21,7 +21,7 @@ for package in "${official[@]}"; do
     entry="$(find "$directory" -maxdepth 1 -type f -name '*.json' -print -quit)"
   fi
   if [[ -z "$entry" ]]; then
-    echo "Missing format 4 entry for dev.xila.$package. Publication stopped." >&2
+    echo "Missing format 5 entry for dev.xila.$package. Publication stopped." >&2
     exit 1
   fi
 done

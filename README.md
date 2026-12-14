@@ -18,16 +18,17 @@ from [registry.xila.dev](https://registry.xila.dev/). See the
 
 - `root.pub`, `root.json` and `root.json.sig` identify the trusted keys.
 - `packages/<identifier with dots as slashes>/<version>.json` holds each
-  format 4 registry entry. The entry pins the archive digest, size and
+  format 5 registry entry. The entry pins the archive digest, size and
   package public key. It copies metadata from the signed manifest.
 - `rotations/<identifier with dots as slashes>/<generation>.json` and its
   detached signature record an approved package key rotation.
 - `claims/dev.xila.json` describes the official namespace. Validation
   checks [the ownership proof](https://www.xila.dev/.well-known/xila-namespace.txt)
   at the canonical website host.
-- `history/format-2/` holds the previous entries and developer keys.
-  These files stay in Git for reference. The format 4 site serves active
-  entries, rotations, the signed root and a signed format 2 index.
+- `history/format-2/` holds the format 2 entries and developer keys.
+  `history/format-4/` holds the format 4 entries. These files stay in Git
+  for reference. The format 5 site serves active entries, rotations, the
+  signed root and a signed format 3 index.
 
 ## Publishing a version
 
@@ -81,8 +82,8 @@ To generate an entry for manual submission, use the public key file and
 archive from the release:
 
 ```sh
-xila-package registry entry clock.xpk clock.pub https://example.com/clock.xpk packages/dev/xila/clock/0.3.0.json
-xila-package registry check-owner packages/dev/xila/clock/0.3.0.json claims/dev.xila.json
+xila-package registry entry clock.xpk clock.pub https://example.com/clock.xpk packages/dev/xila/clock/0.5.1.json
+xila-package registry check-owner packages/dev/xila/clock/0.5.1.json claims/dev.xila.json
 ```
 
 The first entry uses key generation 1. For rotations, follow the
@@ -102,7 +103,7 @@ the extracted executable.
 `tools/validate.sh` checks the namespace proof, downloads the active
 archives, and runs the builder's archive and rotation checks. On pull
 requests it also compares entries and rotations with the approved revision
-and checks that the archived format 2 metadata remains intact. Validation
+and checks that the archived format 2 and format 4 metadata remain intact. Validation
 rehearses signing with test keys and builds an unsigned preview. For local
 validation, set `XILA_PACKAGE` to an existing builder executable.
 
@@ -114,17 +115,22 @@ the package suite policy of `root.json`.
 It uses the repository key from the `github-pages` environment to sign the
 entries and write a 30-day index. It verifies the signed site from the public
 root key before deployment. The publication script requires at least one
-entry for each of the ten official packages before signing.
+entry for each of the twelve official packages before signing.
 The builder also writes `catalog.json`, an unsigned summary of the entries
 for the package list of the website. Devices never read it.
 
-## Format 4 cutover
+## Format 5 cutover
 
-Publish the v0.5.0 builder and pin the executable digest. After Applications
-publishes all ten signed format 3 archives, generate their
-`packages/dev/xila/<name>/<version>.json` entries. Review the namespace
-proof and the release public keys. Approve the ten entries together before
-the first format 4 publication. Keep the old format 2 archives in their
+The registry uses builder 0.6.0 and hybrid root and repository keys
+([decision 0011](documentation/decisions/0011-registry-format-5-cutover.md)).
+The first format 5 publication needs `root.pub`, `root.json` and
+`root.json.sig` of the hybrid root key. It also needs the signing secret of
+the matching repository key. Set both before the merge to `main`. The
+publication job refuses a `root.json` of format 1, and the published site
+then stays as it is.
+
+The hybrid root key does not continue the Ed25519 root key. Devices pin the
+new `root.pub` with a firmware update. Keep the older archives in their
 existing releases for devices that still use them.
 
 ## Root key

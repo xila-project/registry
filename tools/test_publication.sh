@@ -22,7 +22,7 @@ reject_missing() {
     echo "Publication accepted a catalog missing $identifier" >&2
     return 1
   fi
-  if [[ "$output" != *"Missing format 4 entry for $identifier"* || "$output" == *"Builder setup reached"* ]]; then
+  if [[ "$output" != *"Missing format 5 entry for $identifier"* || "$output" == *"Builder setup reached"* ]]; then
     printf 'Expected the publication guard to reject missing %s. Output:\n%s\n' "$identifier" "$output" >&2
     return 1
   fi
@@ -30,7 +30,7 @@ reject_missing() {
 
 reject_missing dev.xila.calculator
 
-official=(calculator clock digits pixel-painter synth text-editor weather dashboard home-assistant shortcuts)
+official=(calculator clock digits pixel-painter synth text-editor weather dashboard home-assistant shortcuts serpent tile-merge)
 for package in "${official[@]}"; do
   directory="$work/packages/dev/xila/$package"
   mkdir -p "$directory"
