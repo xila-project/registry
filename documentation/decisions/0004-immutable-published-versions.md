@@ -12,7 +12,7 @@ An entry pins an archive by URL, SHA-256 and size. If a pull request can change 
 
 ## Decision
 
-A pull request may add entries but never modify or delete a published one. `tools/check_immutable.sh` refuses every change to an existing entry on a pull request. Release a new version instead. Breaking format migrations before Xila 1.0 are the only exception. Each exception is removed immediately after it is used (pull requests #14, #20 and #22). Format 2 entries are always immutable.
+A pull request may add entries but never modify or delete a published one. `tools/check_immutable.sh` refuses every change to an existing entry on a pull request. Release a new version instead. Breaking format migrations before Xila 1.0 are the only exception. Each exception is removed immediately after it is used (pull requests #14, #20 and #22). The move of the official archive URLs to GitHub Pages (package_manager#141) used the same kind of exception: `tools/migrate_archive_urls.py` changes only the URL, and the SHA-256 and size stay. Format 2 entries are always immutable.
 
 ## Impact on the design priorities
 

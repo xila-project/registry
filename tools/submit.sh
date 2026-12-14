@@ -204,15 +204,24 @@ if [[ "$target" != wasm32-* && "$target" != wasm64-* ]]; then
 fi
 
 source_url="$(jq -r '.metadata.source // ""' "$entry")"
-if [[ "$url" =~ ^https://github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/releases/download/[^/]+/[^/]+$ ]]; then
+# A release asset or the GitHub Pages site of the source repository
+# (package_manager#141). Pages sends CORS headers, so web pages can download
+# the archive.
+repository=""
+# A percent sign could encode a slash or a dot segment: such URLs wait for a review.
+if [[ "$url" =~ ^https://github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/releases/download/[^/%]+/[^/%]+$ ]]; then
   repository="${BASH_REMATCH[1],,}/${BASH_REMATCH[2],,}"
+elif [[ "$url" =~ ^https://([A-Za-z0-9-]+)\.github\.io/([A-Za-z0-9_.-]+)/packages/[^/%]+/[^/%]+/[^/%]+\.xpk$ ]]; then
+  repository="${BASH_REMATCH[1],,}/${BASH_REMATCH[2],,}"
+fi
+if [[ -n "$repository" ]]; then
   source_lower="${source_url,,}"
   source_lower="${source_lower%.git}"
   if [[ "$source_lower" != "https://github.com/$repository" && "$source_lower" != "https://github.com/$repository/"* ]]; then
-    reasons+=("the archive is not a release asset of the source repository that the package names (${source_url:-none})")
+    reasons+=("the archive is not a release asset or a GitHub Pages file of the source repository that the package names (${source_url:-none})")
   fi
 else
-  reasons+=("the archive URL is not a GitHub release asset")
+  reasons+=("the archive URL is not a GitHub release asset or a GitHub Pages file of the source repository")
 fi
 
 if [[ ${#reasons[@]} -eq 0 ]]; then
