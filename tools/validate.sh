@@ -26,10 +26,6 @@ if [[ $# -ge 1 ]]; then
   if ! git cat-file -e "$base:keys" 2>/dev/null; then
     git archive "$base" | tar -x -C "$previous"
   fi
-  # One-time exception (decision 0004): the approved entries get the same
-  # archive URL migration to GitHub Pages (package_manager#141), so that it is
-  # the only change allowed. Remove it in the next pull request.
-  python3 tools/migrate_archive_urls.py "$previous" >/dev/null
 fi
 
 # Verify the official namespace claim at the website's canonical host.
