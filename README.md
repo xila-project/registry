@@ -22,6 +22,10 @@ from [registry.xila.dev](https://registry.xila.dev/). See the
   package public key. It copies metadata from the signed manifest.
 - `rotations/<identifier with dots as slashes>/<generation>.json` and its
   detached signature record an approved package key rotation.
+- `presentation/<identifier with dots as slashes>/<version>.json` holds the
+  optional presentation document of a version: the README URL at the
+  released commit, its size and SHA-256, and the desk icon. Catalogs, such
+  as the website, show it. Devices never read it (record 0012).
 - `claims/dev.xila.json` describes the official namespace. Validation
   checks [the ownership proof](https://www.xila.dev/.well-known/xila-namespace.txt)
   at the canonical website host.
@@ -91,6 +95,27 @@ The first entry uses key generation 1. For rotations, follow the
 Published entries and rotations are immutable. Publish a new version for
 any package change.
 
+## Publishing a presentation document
+
+A presentation document lets catalogs show the README of a version. Make it
+from the developer manifest of the release, with the source directory of the
+package and the base URL of that directory at the full commit identifier of
+the release:
+
+```sh
+xila-package presentation build packaging/clock.json executables/clock \
+  https://raw.githubusercontent.com/xila-project/applications/<commit>/executables/clock/ \
+  presentation/dev/xila/clock/0.5.1.json
+```
+
+Add it in a maintainer pull request, next to the registry entry of the same
+version or later. The submission form does not take presentation documents
+yet ([applications#555](https://github.com/xila-project/applications/issues/555)).
+A published document is immutable, like an entry. Relative images in the
+README resolve against the README URL, so they also come from the released
+commit. The catalog does not verify images that the README loads from other
+hosts.
+
 ## Validate and publish
 
 `tools/xila-package.sh` downloads the pinned Linux builder release. It
@@ -101,7 +126,11 @@ the published checksum, then commit the release version and the SHA-256 of
 the extracted executable.
 
 `tools/validate.sh` checks the namespace proof, downloads the active
-archives, and runs the builder's archive and rotation checks. On pull
+archives, and runs the builder's archive and rotation checks. On a pull
+request that adds or changes a presentation document, `tools/check_presentation.sh`
+downloads its README and checks its size and SHA-256 with
+`xila-package presentation check`. It requests the URL as written, without
+redirects. Publication and the weekly re-signing do not download READMEs. On pull
 requests it also compares entries and rotations with the approved revision
 and checks that the archived format 2 and format 4 metadata remain intact. Validation
 rehearses signing with test keys and builds an unsigned preview. For local
@@ -117,11 +146,13 @@ entries and write a 30-day index. It verifies the signed site from the public
 root key before deployment. The publication script requires at least one
 entry for each of the twelve official packages before signing.
 The builder also writes `catalog.json`, an unsigned summary of the entries
-for the package list of the website. Devices never read it.
+for the package list of the website. Devices never read it. The builder signs
+each presentation document with the repository key under its own signature
+domain, and the catalog gives its path and its icon.
 
 ## Format 5 cutover
 
-The registry uses builder 0.6.0 and hybrid root and repository keys
+The registry uses builder 0.7.0 and hybrid root and repository keys
 ([decision 0011](documentation/decisions/0011-registry-format-5-cutover.md)).
 The first format 5 publication needs `root.pub`, `root.json` and
 `root.json.sig` of the hybrid root key. It also needs the signing secret of

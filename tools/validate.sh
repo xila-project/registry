@@ -42,13 +42,31 @@ find packages -name '*.json' -type f -print0 | sort -z | while IFS= read -r -d '
 done
 "$builder" registry check "$root" --archives "$downloads" "${previous_arguments[@]}"
 
+# A pull request that adds or changes a presentation document must pin the
+# README that its URL serves now. Publication and the weekly re-signing never
+# download a README: a published document is immutable, and a README host that
+# goes away must not stop the index renewal (record 0012). Registry check
+# verifies the document format, its path, its entry and its immutability.
+# The pathspec takes only the documents, so `.gitkeep` and signatures are
+# ignored.
+if [[ $# -ge 1 ]]; then
+  readmes="$work/readmes"
+  mkdir -p "$readmes"
+  git diff --name-only --diff-filter=AM -z "$base" HEAD -- ':(glob)presentation/**/*.json' |
+    while IFS= read -r -d '' document; do
+      bash tools/check_presentation.sh "$builder" "$document" "$readmes"
+    done
+fi
+
 # Rehearse publication without the repository seed.
 bash tools/rehearse_signing.sh "$root"
 
 rm -rf _site
 mkdir _site
 cp -R packages _site/
-if [[ -d rotations ]]; then
-  cp -R rotations _site/
-fi
+for directory in rotations presentation; do
+  if [[ -d "$directory" ]]; then
+    cp -R "$directory" _site/
+  fi
+done
 echo "Built _site with $(find _site/packages -name '*.json' | wc -l) registry entries"

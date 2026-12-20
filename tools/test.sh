@@ -499,6 +499,55 @@ report_refused() {
 }
 expect_success "a refused submission is reported without backticks from the input" report_refused
 
+# ---- Presentation documents (tools/check_presentation.sh) ---------------------
+
+# The first cases stop before the builder, so `false` stands in for it.
+presentation="$work/presentation"
+mkdir -p "$presentation/readmes"
+check_presentation() { bash "$root/tools/check_presentation.sh" false "$presentation/$1" "$presentation/readmes"; }
+printf '{"format_version":1,"name":"example.test.wasm","version":"1.0.0","readme":null,"icon":null}' > "$presentation/none.json"
+expect_success "a document without a README downloads nothing" check_presentation none.json
+printf '{"readme":' > "$presentation/broken.json"
+expect_failure "a document that is not JSON is refused" "cannot read the README URL" check_presentation broken.json
+printf '{"readme":"https://example.com/README.md"}' > "$presentation/string.json"
+expect_failure "a README that is not an object is refused" "cannot read the README URL" check_presentation string.json
+printf '{"readme":{"url":"http://example.com/o/r/%s/README.md","size":1,"sha256":"%s"}}' \
+  "$(printf 'a%.0s' {1..40})" "$(printf 'a%.0s' {1..64})" > "$presentation/http.json"
+expect_failure "a README URL that is not HTTPS is refused" "must be HTTPS" check_presentation http.json
+
+# The next cases use the pinned builder. A stub `curl` serves a fixture file as
+# the README, so the cases need no network. The stub ignores the URL and the
+# download limits: the builder checks the content.
+stub="$work/stub"
+mkdir -p "$stub"
+cat > "$stub/curl" <<'STUB'
+#!/usr/bin/env bash
+# Copy the fixture to the --output file and report HTTP status 200.
+while [[ $# -gt 0 ]]; do
+  if [[ "$1" == --output ]]; then output="$2"; shift; fi
+  shift
+done
+cp -- "$STUB_README" "$output"
+printf '200'
+STUB
+chmod 755 "$stub/curl"
+readme_url="https://raw.githubusercontent.com/xila-project/applications/$(printf 'a%.0s' {1..40})/executables/calculator/README.md"
+schema_url=https://raw.githubusercontent.com/xila-project/package_manager/main/schemas/package-presentation.schema.json
+printf 'A calculator for Xila.\n' > "$presentation/pinned.md"
+pinned_digest="$(sha256sum "$presentation/pinned.md" | cut -d ' ' -f 1)"
+printf '{"$schema":"%s","format_version":1,"name":"dev.xila.calculator","version":"0.6.0","readme":{"url":"%s","size":%s,"sha256":"%s"},"icon":null}' \
+  "$schema_url" "$readme_url" "$(stat -c %s "$presentation/pinned.md")" "$pinned_digest" > "$presentation/pinned.json"
+check_served() { # <served README file>
+  STUB_README="$presentation/$1" PATH="$stub:$PATH" \
+    bash "$root/tools/check_presentation.sh" "$builder" "$presentation/pinned.json" "$presentation/readmes"
+}
+expect_success "a README that matches its document is accepted" check_served pinned.md
+printf 'A calculator for Xila!\n' > "$presentation/changed.md"
+expect_failure "a README that differs by one byte is refused" \
+  "the README does not match the presentation document" check_served changed.md
+head -c 32769 /dev/zero | tr '\0' a > "$presentation/large.md"
+expect_failure "a README larger than 32 KiB is refused" "file exceeds its size limit" check_served large.md
+
 if [[ $failures -ne 0 ]]; then
   printf '%s validation test(s) failed\n' "$failures" >&2
   exit 1
