@@ -26,7 +26,7 @@ A device must never download the README or the images to install or update a pac
 
 - RAM and flash memory: none on devices. Devices do not read the document. The decoder exists only behind the `presentation` feature of Package Manager.
 - CPU time: a pull request that adds a document downloads one README of at most 32 KiB.
-- Security and stability: the README and its relative images come from a fixed commit, and the signature authenticates the pin. The catalog does not verify images that the README loads from other hosts.
+- Security and stability: the README comes from a fixed commit, and the signature authenticates the pin. A catalog loads a README image only when the resolved URL starts with `https://<host>/<owner>/<repository>/<commit>/`, as a relative path below the README directory does, and refuses every other image. This guarantee holds for a host that serves files by commit at that path, such as `raw.githubusercontent.com`.
 - Maintainability: one more directory with the same rules as the entries.
 
 ## Alternatives that were rejected
