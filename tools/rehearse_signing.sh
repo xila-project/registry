@@ -20,7 +20,7 @@ builder="$(bash "$(dirname "${BASH_SOURCE[0]}")/xila-package.sh")"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/registry"
-for directory in rotations packages; do
+for directory in rotations packages presentation; do
   if [[ -d "$root/$directory" ]]; then
     cp -R "$root/$directory" "$work/registry/"
   fi

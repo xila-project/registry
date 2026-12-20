@@ -499,6 +499,24 @@ report_refused() {
 }
 expect_success "a refused submission is reported without backticks from the input" report_refused
 
+# ---- Presentation documents (tools/check_presentation.sh) ---------------------
+
+# These cases stop before the builder, so `false` stands in for it. The cases
+# that need `presentation check` (a changed README, a README larger than
+# 32 KiB) come with the builder pin that has the command.
+presentation="$work/presentation"
+mkdir -p "$presentation/readmes"
+check_presentation() { bash "$root/tools/check_presentation.sh" false "$presentation/$1" "$presentation/readmes"; }
+printf '{"format_version":1,"name":"example.test.wasm","version":"1.0.0","readme":null,"icon":null}' > "$presentation/none.json"
+expect_success "a document without a README downloads nothing" check_presentation none.json
+printf '{"readme":' > "$presentation/broken.json"
+expect_failure "a document that is not JSON is refused" "cannot read the README URL" check_presentation broken.json
+printf '{"readme":"https://example.com/README.md"}' > "$presentation/string.json"
+expect_failure "a README that is not an object is refused" "cannot read the README URL" check_presentation string.json
+printf '{"readme":{"url":"http://example.com/o/r/%s/README.md","size":1,"sha256":"%s"}}' \
+  "$(printf 'a%.0s' {1..40})" "$(printf 'a%.0s' {1..64})" > "$presentation/http.json"
+expect_failure "a README URL that is not HTTPS is refused" "must be HTTPS" check_presentation http.json
+
 if [[ $failures -ne 0 ]]; then
   printf '%s validation test(s) failed\n' "$failures" >&2
   exit 1

@@ -17,14 +17,15 @@ A device must never download the README or the images to install or update a pac
 - The registry holds the document at `presentation/<identifier with dots as slashes>/<version>.json`, next to the entry of the same version. The index does not list it.
 - The publication job signs it with the repository key under the domain `XILA-REGISTRY-PRESENTATION-V1`. No other document uses this domain.
 - `catalog.json` gives the path and the icon of the document of the newest version, if that version has one.
-- Validation downloads the README of each document and checks its size and SHA-256 with `xila-package presentation check`. This repository keeps no validator of its own (record 0003).
+- A pull request that adds or changes a document downloads its README and checks its size and SHA-256 with `xila-package presentation check`. The download requests the URL as written, without glob expansion, dot-segment removal or redirects, and stops at 32 KiB. This repository keeps no validator of its own (record 0003).
+- The publication job and the weekly re-signing do not download READMEs. A published document is immutable, so it needs no new check, and a README host that goes away cannot stop the index renewal.
 - A published document is immutable (record 0004).
 - A maintainer adds documents in a pull request until the submission form takes them (applications#555).
 
 ## Impact on the design priorities
 
 - RAM and flash memory: none on devices. Devices do not read the document. The decoder exists only behind the `presentation` feature of Package Manager.
-- CPU time: validation downloads one README of at most 32 KiB for each document.
+- CPU time: a pull request that adds a document downloads one README of at most 32 KiB.
 - Security and stability: the README and its relative images come from a fixed commit, and the signature authenticates the pin. The catalog does not verify images that the README loads from other hosts.
 - Maintainability: one more directory with the same rules as the entries.
 
@@ -36,6 +37,6 @@ A device must never download the README or the images to install or update a pac
 
 ## Consequences
 
-- Validation fails when the host of a README is not available.
+- A pull request that adds a document fails when the host of its README is not available. Publication does not depend on that host.
 - A document cannot change after publication. A new README needs a new version.
 - The submission workflow does not create documents yet.

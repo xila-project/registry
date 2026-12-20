@@ -42,20 +42,18 @@ find packages -name '*.json' -type f -print0 | sort -z | while IFS= read -r -d '
 done
 "$builder" registry check "$root" --archives "$downloads" "${previous_arguments[@]}"
 
-# Check that each presentation document pins the README that its URL serves
-# now (package_manager decision record 0027). Registry check verifies the
-# document format, its path and its registry entry.
-if [[ -d presentation ]]; then
+# A pull request that adds or changes a presentation document must pin the
+# README that its URL serves now. Publication and the weekly re-signing never
+# download a README: a published document is immutable, and a README host that
+# goes away must not stop the index renewal (record 0012). Registry check
+# verifies the document format, its path, its entry and its immutability.
+if [[ $# -ge 1 ]]; then
   readmes="$work/readmes"
   mkdir -p "$readmes"
-  find presentation -name '*.json' -type f -print0 | sort -z | while IFS= read -r -d '' document; do
-    url="$(jq -er '.readme.url // empty' "$document")" || continue
-    readme="$readmes/$(printf '%s' "$document" | tr '/' '_').md"
-    curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
-      --max-redirs 5 --max-filesize 32768 --max-time 60 --retry 3 \
-      --output "$readme" "$url"
-    "$builder" presentation check "$document" "$readme"
-  done
+  git diff --name-only --diff-filter=AM -z "$base" HEAD -- presentation |
+    while IFS= read -r -d '' document; do
+      bash tools/check_presentation.sh "$builder" "$document" "$readmes"
+    done
 fi
 
 # Rehearse publication without the repository seed.
