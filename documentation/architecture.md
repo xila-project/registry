@@ -36,3 +36,14 @@ The publication job signs the approved tree and publishes it as static
 files. It verifies the signed site from the root public key before
 deployment. It uses no application code from an archive. The repository seed
 is available only to the publication job on main.
+
+## Presentation documents
+
+A presentation document pins the README of a version by HTTPS URL, size and
+SHA-256, and gives a desk icon. The repository key signs it under a signature
+domain that no other document uses, so a signature of an entry or of the
+index cannot pass for it. The index does not list it, and devices never
+download it. Only catalogs read it. The URL names the full commit
+identifier of the release, so the README and its relative images cannot
+change after publication. See
+[package_manager#154](https://github.com/xila-project/package_manager/issues/154).

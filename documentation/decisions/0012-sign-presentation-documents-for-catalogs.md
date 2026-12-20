@@ -1,0 +1,41 @@
+# 0012. Sign presentation documents for catalogs, outside the device path
+
+- Status: Accepted
+- Date: 2026-12-20
+- Source: Recorded (https://github.com/xila-project/package_manager/issues/154)
+- Crates: all
+- Review trigger: the on-device store needs the README or an image, or the submission form takes presentation documents
+
+## Context
+
+Catalogs, such as the package pages of the website, need a README and an icon for each package. Package Manager adds a presentation document for this (its record 0027). The document pins the README by HTTPS URL, size and SHA-256. The URL names the full commit identifier of the release. Relative images in the README resolve against that URL. The document also copies the desk icon of a shortcut: up to 8 characters and an RGB color.
+
+A device must never download the README or the images to install or update a package. Devices read the index and the registry entries, and they require their canonical encoding. A new field in an entry therefore costs every device its decoder.
+
+## Decision
+
+- The registry holds the document at `presentation/<identifier with dots as slashes>/<version>.json`, next to the entry of the same version. The index does not list it.
+- The publication job signs it with the repository key under the domain `XILA-REGISTRY-PRESENTATION-V1`. No other document uses this domain.
+- `catalog.json` gives the path and the icon of the document of the newest version, if that version has one.
+- Validation downloads the README of each document and checks its size and SHA-256 with `xila-package presentation check`. This repository keeps no validator of its own (record 0003).
+- A published document is immutable (record 0004).
+- A maintainer adds documents in a pull request until the submission form takes them (applications#555).
+
+## Impact on the design priorities
+
+- RAM and flash memory: none on devices. Devices do not read the document. The decoder exists only behind the `presentation` feature of Package Manager.
+- CPU time: validation downloads one README of at most 32 KiB for each document.
+- Security and stability: the README and its relative images come from a fixed commit, and the signature authenticates the pin. The catalog does not verify images that the README loads from other hosts.
+- Maintainability: one more directory with the same rules as the entries.
+
+## Alternatives that were rejected
+
+- README fields in the registry entry: rejected. Every device would decode them.
+- A screenshot list with a digest for each image: rejected. The README can show images, so the list adds format, validation and storage without a measured need.
+- Copies of the README in this repository: rejected. The registry holds metadata only (record 0001).
+
+## Consequences
+
+- Validation fails when the host of a README is not available.
+- A document cannot change after publication. A new README needs a new version.
+- The submission workflow does not create documents yet.
