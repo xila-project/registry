@@ -47,10 +47,12 @@ done
 # download a README: a published document is immutable, and a README host that
 # goes away must not stop the index renewal (record 0012). Registry check
 # verifies the document format, its path, its entry and its immutability.
+# The pathspec takes only the documents, so `.gitkeep` and signatures are
+# ignored.
 if [[ $# -ge 1 ]]; then
   readmes="$work/readmes"
   mkdir -p "$readmes"
-  git diff --name-only --diff-filter=AM -z "$base" HEAD -- presentation |
+  git diff --name-only --diff-filter=AM -z "$base" HEAD -- ':(glob)presentation/**/*.json' |
     while IFS= read -r -d '' document; do
       bash tools/check_presentation.sh "$builder" "$document" "$readmes"
     done

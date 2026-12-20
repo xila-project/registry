@@ -43,7 +43,14 @@ A presentation document pins the README of a version by HTTPS URL, size and
 SHA-256, and gives a desk icon. The repository key signs it under a signature
 domain that no other document uses, so a signature of an entry or of the
 index cannot pass for it. The index does not list it, and devices never
-download it. Only catalogs read it. The URL names the full commit
-identifier of the release, so the README and its relative images cannot
-change after publication. See
+download it. Only catalogs read it. The URL names the full 40-digit commit
+identifier of the release, so the README bytes cannot change after
+publication. A relative image path below the README directory also names a
+file of that commit. A reference with `..` or a leading `/`, or an absolute
+URL to another host, can leave the commit. Catalogs therefore load a README
+image only when its resolved URL starts with
+`https://<host>/<owner>/<repository>/<commit>/`, and refuse every other
+image. This guarantee depends on how the host serves URLs: it holds for a host
+that serves files by commit at that path, such as
+`raw.githubusercontent.com`. See
 [package_manager#154](https://github.com/xila-project/package_manager/issues/154).
