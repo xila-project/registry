@@ -29,6 +29,9 @@ if [[ $# -ge 1 ]]; then
   fi
 fi
 
+# Devices refuse a site whose root does not verify against their pinned key.
+bash tools/check_root.sh
+
 # Verify the official namespace claim at the website's canonical host.
 bash tools/check_namespace_ownership.sh
 

@@ -125,16 +125,18 @@ pin, download the release from Package Manager, verify its archive against
 the published checksum, then commit the release version and the SHA-256 of
 the extracted executable.
 
-`tools/validate.sh` checks the namespace proof, downloads the active
-archives, and runs the builder's archive and rotation checks. On a pull
-request that adds or changes a presentation document, `tools/check_presentation.sh`
-downloads its README and checks its size and SHA-256 with
-`xila-package presentation check`. It requests the URL as written, without
-redirects. Publication and the weekly re-signing do not download READMEs. On pull
-requests it also compares entries and rotations with the approved revision
-and checks that the archived format 2 and format 4 metadata remain intact. Validation
-rehearses signing with test keys and builds an unsigned preview. For local
-validation, set `XILA_PACKAGE` to an existing builder executable.
+`tools/validate.sh` checks the committed root (`tools/check_root.sh`: the
+fingerprint of `root.pub` and the signature of `root.json`), checks the
+namespace proof, downloads the active archives, and runs the builder's
+archive and rotation checks. On a pull request that adds or changes a
+presentation document, `tools/check_presentation.sh` downloads its README
+and checks its size and SHA-256 with `xila-package presentation check`. It
+requests the URL as written, without redirects. Publication and the weekly
+re-signing do not download READMEs. On pull requests it also compares
+entries and rotations with the approved revision and checks that the
+archived format 2 and format 4 metadata remain intact. Validation rehearses
+signing with test keys and builds an unsigned preview. For local validation,
+set `XILA_PACKAGE` to an existing builder executable.
 
 The publication job runs on approved main and weekly to renew the index.
 The secret `XILA_REGISTRY_SIGNING_SEED_B64` holds the base64 of the tagged seed
@@ -177,7 +179,8 @@ each key comes from `xila-package key generate --suite`. The package policy
 of `root.json` names the suites that the repository key may authorize for
 package keys: `ed25519`, `ed25519-or-hybrid` or `hybrid-required`.
 
-Each new `root.json` needs a higher version and a root key of the previous one. Commit `root.json` and `root.json.sig`; `root.pub` is what devices pin.
+Each new `root.json` needs a higher version and a root key of the previous one. Commit `root.json` and `root.json.sig`; `root.pub` is what devices pin. A new
+root key also needs its fingerprint in `tools/check_root.sh`.
 
 ## Licensing
 
