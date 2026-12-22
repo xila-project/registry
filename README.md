@@ -157,7 +157,7 @@ The registry uses builder 0.7.0 and hybrid root and repository keys
 The first format 5 publication needs `root.pub`, `root.json` and
 `root.json.sig` of the hybrid root key. It also needs the signing secret of
 the matching repository key. Set both before the merge to `main`. The
-publication job refuses a `root.json` of format 1, and the published site
+publication job refuses a `root.json` of format 1 or 2, and the published site
 then stays as it is.
 
 The hybrid root key does not continue the Ed25519 root key. Devices pin the
