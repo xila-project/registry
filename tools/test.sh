@@ -69,6 +69,29 @@ expect_success "format 5 packages verify with their own keys" check
 expect_failure "a legacy two-component identifier is refused" "invalid authoring metadata" \
   "$builder" bundle init "$work/source-legacy" xila.test 1.0.0 wasm32-wasip1 --xila-version 0.1 --standalone
 
+# ---- Committed root ------------------------------------------------------------
+
+rooted="$work/rooted-registry"
+mkdir -p "$rooted"
+"$builder" key generate "$work/pinned.seed" "$rooted/root.pub" --suite "$suite" >/dev/null
+"$builder" registry root "$work/pinned.seed" test-root "$work/release.pub" test-repository 1 \
+  "$rooted/root.json" >/dev/null
+pinned="$("$builder" registry fingerprint "$rooted/root.pub")"
+check_root() { bash "$root/tools/check_root.sh" "$rooted" "$pinned"; }
+
+expect_success "a root signed by the expected key passes" check_root
+expect_failure "another root key is refused" "is not the expected" \
+  bash "$root/tools/check_root.sh" "$rooted"
+cp "$rooted/root.json" "$work/root.json.good"
+printf ' ' >> "$rooted/root.json"
+expect_failure "a changed root is refused" "root.json:" check_root
+cp "$work/root.json.good" "$rooted/root.json"
+"$builder" key generate "$work/other.seed" "$work/other.pub" --suite "$suite" >/dev/null
+rm "$rooted/root.json" "$rooted/root.json.sig"
+"$builder" registry root "$work/other.seed" test-root "$work/release.pub" test-repository 1 \
+  "$rooted/root.json" >/dev/null
+expect_failure "a root signed by another key is refused" "root.json:" check_root
+
 # ---- Package key suite policy --------------------------------------------------
 
 # A package key of the classical suite verifies as an entry, but the policy of
