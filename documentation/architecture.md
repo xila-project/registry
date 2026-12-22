@@ -11,7 +11,9 @@ matches the signed manifest. The manifest authenticates the payload files.
 ## Trust
 
 Devices pin the root public key. The offline root key signs `root.json`,
-which lists the online repository keys. The repository key signs each entry
+which lists the online repository keys. The site keeps each version of the root
+in `roots/`, so a device can follow a change of the root key from the last
+version that it accepted. The repository key signs each entry
 and the expiring index. The package key signs its archive manifest. It also
 signs the record that authorizes the next key generation.
 

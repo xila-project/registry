@@ -17,6 +17,8 @@ from [registry.xila.dev](https://registry.xila.dev/). See the
 ## Layout
 
 - `root.pub`, `root.json` and `root.json.sig` identify the trusted keys.
+- `roots/<version>.json` and its signature keep each retired version of
+  `root.json`. The published site also has the current version there.
 - `packages/<identifier with dots as slashes>/<version>.json` holds each
   format 5 registry entry. The entry pins the archive digest, size and
   package public key. It copies metadata from the signed manifest.
@@ -179,8 +181,24 @@ each key comes from `xila-package key generate --suite`. The package policy
 of `root.json` names the suites that the repository key may authorize for
 package keys: `ed25519`, `ed25519-or-hybrid` or `hybrid-required`.
 
-Each new `root.json` needs a higher version and a root key of the previous one. Commit `root.json` and `root.json.sig`; `root.pub` is what devices pin. A new
-root key also needs its fingerprint in `tools/check_root.sh`.
+Each new `root.json` has the next version number and the signature of a root key
+of the previous one. It also lists the key that signs it. Before you write a new
+one, move the current `root.json` and `root.json.sig` to `roots/<version>.json`
+and `roots/<version>.json.sig`, without a change. Devices with an older root read
+these files in order. The validation refuses a missing version. Commit the new
+`root.json` and `root.json.sig`.
+
+To replace the root key, sign two versions offline:
+
+1. With the old key, sign a version that lists the two keys. Add
+   `--next-root-public-key new-root.pub --next-root-id <name>` to the command.
+2. With the new key, sign the version after it, without these options. Replace
+   `root.pub` with the new public key and the fingerprint in
+   `tools/check_root.sh` in the same pull request.
+
+`root.pub` is what new firmware pins. A device in use follows the two versions
+and then no longer trusts the old key. See
+[decision 0013](documentation/decisions/0013-keep-every-root-version.md).
 
 ## Licensing
 
