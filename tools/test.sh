@@ -465,6 +465,23 @@ expect_success "the review names the reason" \
   grep -q "not a GitHub release asset" "$work/submission-work/result.json"
 expect_success "a release of another repository waits for a review" \
   outcome review submit "https://github.com/someone/else/releases/download/v2.0.0/$release_name"
+# The device installer treats every target except wasm32-* as native code.
+for native_target in thumbv7em-none-eabi wasm64-unknown-unknown; do
+  native_source="$work/source-$native_target"
+  "$builder" bundle init "$native_source" example.test.release 2.0.0 "$native_target" --xila-version 0.1 --standalone >/dev/null
+  printf 'test payload native' > "$native_source/executables/main.bin"
+  jq '.metadata = {summary: "Test release.", license: "MIT", source: "https://github.com/Example/Release"}' \
+    "$native_source/xila-package.json" > "$work/native-manifest.json"
+  cp "$work/native-manifest.json" "$native_source/xila-package.json"
+  "$builder" bundle build "$native_source" "$work/$native_target.app" --signing-key "$work/release.seed" >/dev/null
+  native_name="example.test.release-2.0.0-$native_target.xpk"
+  "$builder" bundle archive "$work/$native_target.app" "$work/submission-archives/$native_name" >/dev/null
+  expect_success "a new version for $native_target waits for a review" \
+    outcome review submit "https://github.com/example/release/releases/download/v2.0.0/$native_name" \
+    "$work/submission-archives/$native_name"
+  expect_success "the review of $native_target names native code as the only reason" \
+    test "$(jq -c '.reasons' "$work/submission-work/result.json")" = '["a maintainer reviews native executables"]'
+done
 expect_success "an archive on the GitHub Pages site of the source repository is automatic" \
   outcome automatic submit "https://example.github.io/Release/packages/example.test.release/2.0.0/$release_name"
 expect_success "the entry records the GitHub Pages URL" \

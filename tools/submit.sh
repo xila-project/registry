@@ -226,7 +226,8 @@ fi
 
 # ---- Automatic merge conditions (issue #21) ------------------------------------------
 target="$(jq -er '.target' "$work/entry.json")"
-if [[ "$target" != wasm32-* && "$target" != wasm64-* ]]; then
+# The device installer treats every other target as native code, also wasm64-*.
+if [[ "$target" != wasm32-* ]]; then
   reasons+=("a maintainer reviews native executables")
 fi
 
