@@ -156,7 +156,7 @@ domain, and the catalog gives its path and its icon.
 
 ## Format 5 cutover
 
-The registry uses builder 0.7.0 and hybrid root and repository keys
+The registry uses builder 0.8.0 and hybrid root and repository keys
 ([decision 0011](documentation/decisions/0011-registry-format-5-cutover.md)).
 The first format 5 publication needs `root.pub`, `root.json` and
 `root.json.sig` of the hybrid root key. It also needs the signing secret of
