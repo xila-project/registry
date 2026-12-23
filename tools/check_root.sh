@@ -22,6 +22,14 @@ fi
 work="$(mktemp -d)"
 trap 'rm -rf -- "$work"' EXIT
 cp "$registry/root.json" "$registry/root.json.sig" "$work/"
+# A published site holds every root version, the current one included.
+mkdir "$work/roots"
+if [[ -d "$registry/roots" ]]; then
+  cp -R "$registry/roots/." "$work/roots/"
+fi
+version="$(jq -er .version "$registry/root.json")"
+cp "$registry/root.json" "$work/roots/$version.json"
+cp "$registry/root.json.sig" "$work/roots/$version.json.sig"
 # The builder has no command for the root alone. It verifies the root before
 # the index, so with an empty index a good root stops at index.json.
 : > "$work/index.json"

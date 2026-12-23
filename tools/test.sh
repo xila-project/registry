@@ -160,6 +160,50 @@ cp "$sign_other/site/packages/example/test/native/1.0.0.json.sig" "$native_entry
 expect_success "the restored signature verifies again" verify
 rm -rf "$sign_other"
 
+# ---- Root versions -------------------------------------------------------------
+
+# A device that knows an older root key reads each version from roots/. The
+# published directory must always hold the whole chain.
+expect_success "the current root is published at its own version" \
+  cmp "$work/site/root.json" "$work/site/roots/1.json"
+mv "$work/site/roots/1.json" "$work/saved-root.json"
+expect_failure "a site without its root version is refused" "no signed document" verify
+mv "$work/saved-root.json" "$work/site/roots/1.json"
+expect_success "the restored root version verifies again" verify
+
+rotated="$work/rotated"
+approved="$work/approved"
+cp -R "$registry" "$rotated"
+cp -R "$registry" "$approved"
+check_rotated() { "$builder" registry check "$rotated" --previous "$approved"; }
+retire_root() { # <version>: keep the current root, unchanged, as a retired version
+  mkdir -p "$rotated/roots"
+  mv "$rotated/root.json" "$rotated/roots/$1.json"
+  mv "$rotated/root.json.sig" "$rotated/roots/$1.json.sig"
+}
+"$builder" key generate "$work/next-root.seed" "$work/next-root.pub" --suite "$suite" >/dev/null
+retire_root 1
+"$builder" registry root "$work/root.seed" test-root "$work/repository.pub" test-repository 2 \
+  "$rotated/root.json" --next-root-public-key "$work/next-root.pub" --next-root-id next-root >/dev/null
+expect_success "the old root key announces the new one" check_rotated
+mv "$rotated/roots" "$work/saved-roots"
+expect_failure "a new root without the published one is refused" "roots/1.json" check_rotated
+mv "$work/saved-roots" "$rotated/roots"
+retire_root 2
+"$builder" registry root "$work/next-root.seed" next-root "$work/repository.pub" test-repository 3 \
+  "$rotated/root.json" >/dev/null
+expect_success "the new root key signs the next version" check_rotated
+cp "$work/next-root.pub" "$rotated/root.pub"
+expect_success "the committed root check follows the root versions" \
+  bash "$root/tools/check_root.sh" "$rotated" "$("$builder" registry fingerprint "$rotated/root.pub")"
+expect_success "publication signs with the new root key" \
+  "$builder" registry sign "$rotated" "$work/next-root.pub" "$work/repository.seed" "$work/site-rotated" --expires-in-days 1
+expect_success "publication keeps every root version" \
+  test -f "$work/site-rotated/roots/1.json" -a -f "$work/site-rotated/roots/2.json.sig" -a -f "$work/site-rotated/roots/3.json"
+mkdir "$work/saved-version"
+mv "$rotated/roots/2.json" "$rotated/roots/2.json.sig" "$work/saved-version/"
+expect_failure "a gap in the root versions is refused" "must follow version" check_rotated
+
 # ---- Published entries are immutable -------------------------------------------
 
 previous="$work/previous"
