@@ -60,6 +60,9 @@ status=0
         merge-failed)
           printf 'Validated, but the automatic merge failed. %s waits for a maintainer.\n\n' "$pull_request"
           ;;
+        stopped)
+          printf 'Validated. %s waits for a maintainer, because the automatic merges of this package are stopped. The pull request has the message.\n\n' "$pull_request"
+          ;;
         opened)
           printf 'Validated. %s waits for a maintainer review because:\n\n' "$pull_request"
           ;;

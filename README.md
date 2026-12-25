@@ -28,6 +28,8 @@ from [registry.xila.dev](https://registry.xila.dev/). See the
   optional presentation document of a version: the README URL at the
   released commit, its size and SHA-256, and the desk icon. Catalogs, such
   as the website, show it. Devices never read it (record 0012).
+- `stopped/<identifier>` stops the automatic merges of one package. See
+  [Stolen package key](#stolen-package-key).
 - `claims/dev.xila.json` describes the official namespace. Validation
   checks [the ownership proof](https://www.xila.dev/.well-known/xila-namespace.txt)
   at the canonical website host.
@@ -84,8 +86,10 @@ identifier.
 
 A later Wasm version can merge automatically if it uses the current package
 key and the archive comes from a GitHub release or the GitHub Pages site of
-the source repository named in the signed manifest. Native executables and releases from other
-sources require review.
+the source repository named in the signed manifest. This repository must also
+be the one that the latest published version names. Native executables,
+releases from other sources and a change of the source repository require
+review.
 
 To generate an entry for manual submission, use the public key file and
 archive from the release:
@@ -99,6 +103,30 @@ The first entry uses key generation 1. For rotations, follow the
 [Package Manager instructions](https://github.com/xila-project/package_manager/blob/main/documentation/registry-trust.md).
 Published entries and rotations are immutable. Publish a new version for
 any package change.
+
+## Stolen package key
+
+1. Stop the automatic merges of the package. On `main`, add the file
+   `stopped/<identifier>`, for example `stopped/dev.xila.clock`. The name has
+   no extension. The content is a message for the submitter: one line of at most
+   300 ASCII characters. An empty file also stops the merges.
+
+   ```sh
+   echo "Key rotation in progress. Contact the maintainers." > stopped/dev.xila.clock
+   ```
+
+   Each new submission of this package then waits for a review, and the submitter
+   gets the message. The workflow reads the file again immediately before a merge.
+   Validation refuses a name that is not the identifier of a published package.
+2. Examine the open pull requests and the last versions of the package.
+3. Ask the owner for a key rotation that the stolen key signs. Check the owner
+   of the namespace, because the thief can sign a rotation too. After the
+   rotation, the registry refuses a new version with the old key.
+4. Delete the file in `stopped/`.
+
+An owner who lost the key cannot sign the rotation. The registry has no procedure
+for this case. Keep the stop
+([package_manager#212](https://github.com/xila-project/package_manager/issues/212)).
 
 ## Publishing a presentation document
 

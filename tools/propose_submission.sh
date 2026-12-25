@@ -7,7 +7,7 @@
 #   The checkout must be clean and at the commit that tools/submit.sh
 #   validated, so that the pull request head has exactly the validated tree.
 #   Writes name=value lines to <output-file> (for $GITHUB_OUTPUT):
-#     state         opened | merged | merge-failed | pending | dry-run
+#     state         opened | merged | merge-failed | stopped | pending | dry-run
 #     pull-request  URL of the pull request (empty for dry-run)
 #
 # Environment:
@@ -167,6 +167,20 @@ gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$head" \
   -f state=success -f context=required -f target_url="${SUBMISSION_RUN_URL:-}" \
   -f description="Validated by the package submission workflow" >/dev/null
 
+# A maintainer can add the stop after this job read the registry. Without an
+# answer of main, do not merge.
+stopped=""
+stopped_on_main() {
+  if ! git fetch --quiet origin main; then
+    stopped="the current main cannot be read"
+  elif git cat-file -e "FETCH_HEAD:stopped/$identifier" 2>/dev/null; then
+    stopped="$(git cat-file blob "FETCH_HEAD:stopped/$identifier" | LC_ALL=C tr -c '[:print:]' ' ' | tr -d '`' | cut -c 1-300)"
+    stopped="${stopped:-no message}"
+  else
+    return 1
+  fi
+}
+
 if [[ "$outcome" == automatic ]]; then
   # GitHub computes whether the pull request is mergeable after it records the
   # status, so the first attempt can fail with a transient policy error. Try a
@@ -174,6 +188,12 @@ if [[ "$outcome" == automatic ]]; then
   # the pull request then waits for a maintainer.
   merged=false
   for attempt in 1 2 3 4 5 6; do
+    if stopped_on_main; then
+      gh pr comment "$pull_request" --repo "$GITHUB_REPOSITORY" --body \
+        "A maintainer must review this pull request. The automatic merges of \`$identifier\` are stopped: \`$stopped\`"
+      printf 'state=stopped\npull-request=%s\n' "$pull_request" >> "$output"
+      exit 0
+    fi
     if gh pr merge "$pull_request" --repo "$GITHUB_REPOSITORY" --squash --match-head-commit "$head"; then
       merged=true
       break

@@ -185,6 +185,7 @@ fi
 shopt -s nullglob
 directory="$(dirname "$entry")"
 published=("$directory"/*.json)
+latest=""
 if [[ ${#published[@]} -eq 0 ]]; then
   namespace="${identifier%.*}"
   account="${submitter,,}"
@@ -202,6 +203,8 @@ if [[ ${#published[@]} -eq 0 ]]; then
     || refuse "the first entry does not match the namespace claim"
   reasons+=("first package version: a maintainer verifies ownership and the package public key")
 else
+  # "~" sorts before the end of a name, so a prerelease is older than its release.
+  latest="$directory/$(printf '%s\n' "${published[@]##*/}" | sed 's/\.json$//; s/-/~/' | sort -V | tail -n 1 | sed 's/~/-/').json"
   rotations=("rotations/${identifier//.//}"/*.json)
   if [[ ${#rotations[@]} -gt 0 ]]; then
     generation="$(printf '%s\n' "${rotations[@]##*/}" | sort -V | tail -n 1)"
@@ -231,6 +234,13 @@ if [[ "$target" != wasm32-* ]]; then
   reasons+=("a maintainer reviews native executables")
 fi
 
+# A maintainer stops the merges here, for example after the theft of a package
+# key. tools/propose_submission.sh reads the file again before the merge.
+if [[ -f "stopped/$identifier" ]]; then
+  message="$(head -c 300 "stopped/$identifier" | LC_ALL=C tr -c '[:print:]' ' ')"
+  reasons+=("the automatic merges of this package are stopped: ${message:-no message}")
+fi
+
 source_url="$(jq -r '.metadata.source // ""' "$entry")"
 # A release asset or the GitHub Pages site of the source repository
 # (package_manager#141). Pages sends CORS headers, so web pages can download
@@ -242,11 +252,21 @@ if [[ "$url" =~ ^https://github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/release
 elif [[ "$url" =~ ^https://([A-Za-z0-9-]+)\.github\.io/([A-Za-z0-9_.-]+)/packages/[^/%]+/[^/%]+/[^/%]+\.xpk$ ]]; then
   repository="${BASH_REMATCH[1],,}/${BASH_REMATCH[2],,}"
 fi
+in_repository() { # <source URL>: whether it names $repository
+  local source="${1,,}"
+  source="${source%.git}"
+  [[ "$source" == "https://github.com/$repository" || "$source" == "https://github.com/$repository/"* ]]
+}
 if [[ -n "$repository" ]]; then
-  source_lower="${source_url,,}"
-  source_lower="${source_lower%.git}"
-  if [[ "$source_lower" != "https://github.com/$repository" && "$source_lower" != "https://github.com/$repository/"* ]]; then
+  if ! in_repository "$source_url"; then
     reasons+=("the archive is not a release asset or a GitHub Pages file of the source repository that the package names (${source_url:-none})")
+  elif [[ -n "$latest" ]]; then
+    # The package key signs the source, so a stolen key could name another
+    # repository (package_manager#212).
+    latest_source="$(jq -r '.metadata.source // ""' "$latest")"
+    if ! in_repository "$latest_source"; then
+      reasons+=("the source repository differs from the one of the latest version ${latest##*/} (${latest_source:-none})")
+    fi
   fi
 else
   reasons+=("the archive URL is not a GitHub release asset or a GitHub Pages file of the source repository")

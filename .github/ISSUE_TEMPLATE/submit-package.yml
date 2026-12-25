@@ -10,7 +10,7 @@ body:
 
         - A new version is merged and published automatically when the archive uses the current package key and comes from a GitHub release or the GitHub Pages site of the source repository named in the manifest.
         - Prefer a GitHub Pages URL, such as `https://<owner>.github.io/<repository>/packages/<name>/<version>/<file>.xpk`. GitHub Pages sends CORS headers, so web pages can download the archive. Release downloads work only on the device.
-        - The first version and releases from other sources require maintainer review. Submit key rotations through a maintainer pull request.
+        - The first version, releases from other sources and a change of the source repository require maintainer review. Submit key rotations through a maintainer pull request.
         - Published versions are immutable. To change a package, release and submit a new version.
 
         To correct a refused submission, edit this description: the workflow runs again.

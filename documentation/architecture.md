@@ -32,7 +32,9 @@ job checks the expected file and validates the final tree with the
 digest-verified builder before proposing or merging it. A maintainer
 reviews first publications and native executables. The existing package
 key and matching source repository are required for an automatic merge of
-a later Wasm version.
+a later Wasm version. A maintainer can stop the automatic merges of one package
+with a file. See
+[decision 0015](decisions/0015-limit-the-automatic-merge-after-the-theft-of-a-package-key.md).
 
 The publication job signs the approved tree and publishes it as static
 files. It verifies the signed site from the root public key before
