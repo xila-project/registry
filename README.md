@@ -53,8 +53,9 @@ from [registry.xila.dev](https://registry.xila.dev/). See the
    commits it to the GitHub Pages site of the repository. The official
    packages use `https://xila-project.github.io/applications/packages/<identifier>/<version>/<file>`
    ([package_manager#141](https://github.com/xila-project/package_manager/issues/141)).
-   The file name of the archive must be different from each file name that the
-   registry already lists. Put the package identifier and the version in it.
+   The file name of the archive is `<identifier>-<version>.xpk`, or starts with
+   `<identifier>-<version>-`. The registry also refuses a file name that another
+   entry uses.
 2. Open the [Submit a package form](https://github.com/xila-project/registry/issues/new?template=submit-package.yml).
    Give the HTTPS archive URL and the public key of the package as
    `<suite>:<base64 payload>`, the form that a registry entry and the
@@ -90,7 +91,7 @@ To generate an entry for manual submission, use the public key file and
 archive from the release:
 
 ```sh
-xila-package registry entry clock.xpk clock.pub https://example.com/clock.xpk packages/dev/xila/clock/0.5.1.json
+xila-package registry entry dev.xila.clock-0.5.1.xpk clock.pub https://example.com/dev.xila.clock-0.5.1.xpk packages/dev/xila/clock/0.5.1.json
 xila-package registry check-owner packages/dev/xila/clock/0.5.1.json claims/dev.xila.json
 ```
 

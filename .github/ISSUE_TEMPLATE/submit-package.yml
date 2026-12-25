@@ -18,7 +18,7 @@ body:
     id: archive-url
     attributes:
       label: Archive URL
-      description: HTTPS URL of the released `.xpk` (at most 16 MiB), for example `https://<owner>.github.io/<repository>/packages/<name>/<version>/<name>-<version>-<target>.xpk`.
+      description: HTTPS URL of the released `.xpk` (at most 16 MiB). The file name is `<identifier>-<version>.xpk` or starts with `<identifier>-<version>-`, for example `https://<owner>.github.io/<repository>/packages/<name>/<version>/<name>-<version>-<target>.xpk`.
       placeholder: https://owner.github.io/repository/packages/example.xila.weather/1.0.0/example.xila.weather-1.0.0-wasm32-wasip1.xpk
     validations:
       required: true

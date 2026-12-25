@@ -72,13 +72,21 @@ expect_failure "a legacy two-component identifier is refused" "invalid authoring
 # ---- Archive file names --------------------------------------------------------
 
 names="$work/names"
-mkdir -p "$names/first" "$names/second"
-printf '{"archive":{"url":"https://example.com/v1/tool.xpk"}}' > "$names/first/1.0.0.json"
-printf '{"archive":{"url":"https://example.com/v2/tool-2.0.0.xpk"}}' > "$names/second/2.0.0.json"
-expect_success "different archive file names are accepted" bash "$root/tools/check_archive_names.sh" "$names"
-printf '{"archive":{"url":"https://example.com/v2/tool.xpk"}}' > "$names/second/2.0.0.json"
-expect_failure "a second archive with the same file name is refused" "both archives have the file name tool.xpk" \
-  bash "$root/tools/check_archive_names.sh" "$names"
+name_entry() { # <file> <identifier> <version> <archive file name>
+  mkdir -p "$names"
+  printf '{"name":"%s","version":"%s","archive":{"url":"https://example.com/%s/%s"}}' \
+    "$2" "$3" "$1" "$4" > "$names/$1.json"
+}
+check_names() { bash "$root/tools/check_archive_names.sh" "$names"; }
+name_entry first dev.xila.a 1.0.0 dev.xila.a-1.0.0.xpk
+name_entry second dev.xila.a-1.0.0 2.0.0 dev.xila.a-1.0.0-2.0.0-wasm32-wasip1.xpk
+expect_success "archive file names of their own entries are accepted" check_names
+name_entry second dev.xila.a-1.0.0 2.0.0 dev.xila.a-1.0.0.xpk
+expect_failure "the file name of another entry is refused" "name the archive dev.xila.a-1.0.0-2.0.0.xpk" check_names
+name_entry first dev.xila.a 1.0.0 dev.xila.a-1.0.0-2.0.0.xpk
+name_entry second dev.xila.a-1.0.0 2.0.0 dev.xila.a-1.0.0-2.0.0.xpk
+expect_failure "one file name that fits two entries is refused" \
+  "both archives have the file name dev.xila.a-1.0.0-2.0.0.xpk" check_names
 
 # ---- Committed root ------------------------------------------------------------
 
