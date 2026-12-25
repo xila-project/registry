@@ -53,6 +53,8 @@ from [registry.xila.dev](https://registry.xila.dev/). See the
    commits it to the GitHub Pages site of the repository. The official
    packages use `https://xila-project.github.io/applications/packages/<identifier>/<version>/<file>`
    ([package_manager#141](https://github.com/xila-project/package_manager/issues/141)).
+   The file name of the archive must be different from each file name that the
+   registry already lists. Put the package identifier and the version in it.
 2. Open the [Submit a package form](https://github.com/xila-project/registry/issues/new?template=submit-package.yml).
    Give the HTTPS archive URL and the public key of the package as
    `<suite>:<base64 payload>`, the form that a registry entry and the

@@ -69,6 +69,17 @@ expect_success "format 5 packages verify with their own keys" check
 expect_failure "a legacy two-component identifier is refused" "invalid authoring metadata" \
   "$builder" bundle init "$work/source-legacy" xila.test 1.0.0 wasm32-wasip1 --xila-version 0.1 --standalone
 
+# ---- Archive file names --------------------------------------------------------
+
+names="$work/names"
+mkdir -p "$names/first" "$names/second"
+printf '{"archive":{"url":"https://example.com/v1/tool.xpk"}}' > "$names/first/1.0.0.json"
+printf '{"archive":{"url":"https://example.com/v2/tool-2.0.0.xpk"}}' > "$names/second/2.0.0.json"
+expect_success "different archive file names are accepted" bash "$root/tools/check_archive_names.sh" "$names"
+printf '{"archive":{"url":"https://example.com/v2/tool.xpk"}}' > "$names/second/2.0.0.json"
+expect_failure "a second archive with the same file name is refused" "both archives have the file name tool.xpk" \
+  bash "$root/tools/check_archive_names.sh" "$names"
+
 # ---- Committed root ------------------------------------------------------------
 
 rooted="$work/rooted-registry"
