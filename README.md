@@ -137,7 +137,8 @@ requests the URL as written, without redirects. Publication and the weekly
 re-signing do not download READMEs. On pull requests it also compares
 entries and rotations with the approved revision and checks that the
 archived format 2 and format 4 metadata remain intact. Validation rehearses
-signing with test keys and builds an unsigned preview. For local validation,
+signing with test keys and builds an unsigned preview. The preview holds the
+`catalog.json` of the rehearsal. For local validation,
 set `XILA_PACKAGE` to an existing builder executable.
 
 The publication job runs on approved main and weekly to renew the index.
@@ -156,7 +157,7 @@ domain, and the catalog gives its path and its icon.
 
 ## Format 5 cutover
 
-The registry uses builder 0.8.0 and hybrid root and repository keys
+The registry uses builder 0.10.0 and hybrid root and repository keys
 ([decision 0011](documentation/decisions/0011-registry-format-5-cutover.md)).
 The first format 5 publication needs `root.pub`, `root.json` and
 `root.json.sig` of the hybrid root key. It also needs the signing secret of

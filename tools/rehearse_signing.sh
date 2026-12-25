@@ -39,3 +39,12 @@ fi
 "$builder" registry sign "$work/registry" "$work/root.pub" "$work/repository.seed" "$work/site" \
   --expires-in-days 1 >/dev/null
 "$builder" registry verify-signed "$work/site" "$work/root.pub"
+
+# tools/validate.sh puts the unsigned catalog in its preview. A large registry
+# splits the catalog into the pages of catalog/.
+if [[ -n "${XILA_CATALOG_PREVIEW:-}" ]]; then
+  cp "$work/site/catalog.json" "$XILA_CATALOG_PREVIEW/"
+  if [[ -d "$work/site/catalog" ]]; then
+    cp -R "$work/site/catalog" "$XILA_CATALOG_PREVIEW/"
+  fi
+fi
