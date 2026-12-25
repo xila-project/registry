@@ -38,6 +38,8 @@ bash tools/check_namespace_ownership.sh
 # The downloads below are named after the URLs.
 bash tools/check_archive_names.sh
 
+bash tools/check_stopped.sh
+
 find packages -name '*.json' -type f -print0 | sort -z | while IFS= read -r -d '' entry; do
   url="$(jq -er '.archive.url' "$entry")"
   case "$url" in https://*) ;; *) echo "$entry: archive URL must be HTTPS" >&2; exit 1 ;; esac

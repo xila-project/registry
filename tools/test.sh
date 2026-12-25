@@ -47,13 +47,19 @@ registry="$work/registry"
 archives="$work/archives"
 mkdir -p "$archives"
 
-package() { # <identifier> <target> <executable path> <key name>
+name_source() { # <package directory> <source URL>
+  jq --arg source "$2" '.metadata = {summary: "Test release.", license: "MIT", source: $source}' \
+    "$1/xila-package.json" > "$work/manifest.json"
+  cp "$work/manifest.json" "$1/xila-package.json"
+}
+package() { # <identifier> <target> <executable path> <key name> [<source URL>]
   local identifier="$1" target="$2" executable="$3" key="$4"
   local source="$work/source-$identifier"
   local archive="$identifier-1.0.0-$target.xpk"
   local entry_directory="$registry/packages/${identifier//.//}"
   "$builder" bundle init "$source" "$identifier" 1.0.0 "$target" --xila-version 0.1 --standalone >/dev/null
   printf 'test payload %s' "$identifier" > "$source/$executable"
+  if [[ $# -ge 5 ]]; then name_source "$source" "$5"; fi
   "$builder" bundle build "$source" "$source.app" --signing-key "$work/$key.seed" >/dev/null
   "$builder" bundle archive "$source.app" "$archives/$archive" >/dev/null
   mkdir -p "$entry_directory"
@@ -62,7 +68,7 @@ package() { # <identifier> <target> <executable path> <key name>
 }
 package example.test.wasm wasm32-wasip1 executables/main.wasm wasm
 package example.test.native thumbv7em-none-eabi executables/main.bin native
-package example.test.release wasm32-wasip1 executables/main.wasm release
+package example.test.release wasm32-wasip1 executables/main.wasm release https://github.com/Example/Release
 check() { "$builder" registry check "$registry" --archives "$archives" "$@"; }
 
 expect_success "format 5 packages verify with their own keys" check
@@ -269,9 +275,7 @@ git -C "$submission" push -q origin main
 release_source="$work/source-release-2"
 "$builder" bundle init "$release_source" example.test.release 2.0.0 wasm32-wasip1 --xila-version 0.1 --standalone >/dev/null
 printf 'test payload release' > "$release_source/executables/main.wasm"
-jq '.metadata = {summary: "Test release.", license: "MIT", source: "https://github.com/Example/Release"}' \
-  "$release_source/xila-package.json" > "$work/release-manifest.json"
-cp "$work/release-manifest.json" "$release_source/xila-package.json"
+name_source "$release_source" https://github.com/Example/Release
 "$builder" bundle build "$release_source" "$work/release.app" --signing-key "$work/release.seed" >/dev/null
 release_name="example.test.release-2.0.0-wasm32-wasip1.xpk"
 mkdir -p "$work/submission-archives"
@@ -484,14 +488,98 @@ expect_success "the review names the reason" \
   grep -q "not a GitHub release asset" "$work/submission-work/result.json"
 expect_success "a release of another repository waits for a review" \
   outcome review submit "https://github.com/someone/else/releases/download/v2.0.0/$release_name"
+
+# ---- Source repository and stopped merges (package_manager#212) ----------------
+
+# The package key signs the source, so the holder of a stolen key can name a
+# repository of their own and release the archive there.
+moved_source="$work/source-moved"
+moved_name="example.test.release-3.0.0-wasm32-wasip1.xpk"
+moved_url="https://github.com/someone/else/releases/download/v3.0.0/$moved_name"
+"$builder" bundle init "$moved_source" example.test.release 3.0.0 wasm32-wasip1 --xila-version 0.1 --standalone >/dev/null
+printf 'test payload moved' > "$moved_source/executables/main.wasm"
+name_source "$moved_source" https://github.com/someone/else
+"$builder" bundle build "$moved_source" "$work/moved.app" --signing-key "$work/release.seed" >/dev/null
+"$builder" bundle archive "$work/moved.app" "$work/submission-archives/$moved_name" >/dev/null
+reasons_are() { test "$(jq -r '.reasons[]' "$work/submission-work/result.json")" = "$1"; }
+expect_success "a version that names another source repository waits for a review" \
+  outcome review submit "$moved_url" "$work/submission-archives/$moved_name"
+expect_success "the review names the change of the source as the only reason" \
+  reasons_are "the source repository differs from the one of the latest version 1.0.0.json (https://github.com/Example/Release)"
+# After the review, the latest version gives the source.
+git -C "$submission" add -A
+git -C "$submission" commit -q -m "reviewed change of the source"
+expect_success "the latest version gives the expected source" outcome review submit "$release_url"
+git -C "$submission" reset -q --hard origin/main
+
+stop() { # <message>
+  mkdir -p "$submission/stopped"
+  printf '%s' "$1" > "$submission/stopped/example.test.release"
+  git -C "$submission" add stopped
+  git -C "$submission" commit -q -m "stop example.test.release"
+}
+stop $'Key rotation in progress.\nWrite to issue 1.\n'
+expect_success "a stopped package waits for a review" outcome review submit "$release_url"
+expect_success "the submitter gets the message of the stop" \
+  reasons_are "the automatic merges of this package are stopped: Key rotation in progress. Write to issue 1. "
+expect_success "the name of a stopped package is accepted" bash "$root/tools/check_stopped.sh" "$submission"
+for wrong in example.test.release.txt example.test.unknown Example.test.release; do
+  printf '' > "$submission/stopped/$wrong"
+  expect_failure "stopped/$wrong is refused" "stops nothing" bash "$root/tools/check_stopped.sh" "$submission"
+  rm "$submission/stopped/$wrong"
+done
+git -C "$submission" reset -q --hard origin/main
+stop ""
+expect_success "an empty file is sufficient to stop a package" outcome review submit "$release_url"
+git -C "$submission" reset -q --hard origin/main
+
+# The stop reaches main after the submission was prepared.
+outcome automatic submit "$release_url"
+git -C "$submission" reset -q --hard && git -C "$submission" clean -q -fd
+stop "Key rotation in progress."
+git -C "$submission" push -q origin HEAD:main
+git -C "$submission" reset -q --hard HEAD~1
+expect_success "a stop that arrives before the merge is read" propose_full
+expect_success "the stopped submission is reported" grep -q '^state=stopped' "$work/propose/output"
+expect_success "the stopped submission is not merged" absent "pr merge" "$work/gh.log"
+expect_success "the pull request gets the message of the stop" \
+  grep -q "pr comment https://example.test/pr/2 .*Key rotation in progress" "$work/gh.log"
+restore_main() {
+  git -C "$submission" reset -q --hard HEAD~1
+  git -C "$submission" push -q --force origin HEAD:main
+  git -C "$submission" push -q origin --delete refs/heads/submission/example.test.release/2.0.0
+}
+restore_main
+
+change_main_after_validation() { # <new file>
+  outcome automatic submit "$release_url"
+  git -C "$submission" reset -q --hard && git -C "$submission" clean -q -fd
+  mkdir -p "$submission/$(dirname "$1")"
+  printf '{}' > "$submission/$1"
+  git -C "$submission" add "$1"
+  git -C "$submission" commit -q -m "change main"
+  git -C "$submission" push -q origin HEAD:main
+  git -C "$submission" reset -q --hard HEAD~1
+}
+for changed in rotations/example/test/release/2.json packages/example/test/release/1.5.0.json; do
+  change_main_after_validation "$changed"
+  expect_success "$changed on main after the validation is read" propose_full
+  expect_success "the old decision is reported" grep -q '^state=stopped' "$work/propose/output"
+  expect_success "the old decision is not merged" absent "pr merge" "$work/gh.log"
+  expect_success "the pull request gets the reason" grep -q "changed on main after the validation" "$work/gh.log"
+  restore_main
+done
+change_main_after_validation packages/example/test/wasm/1.5.0.json
+expect_success "a change of another package is accepted" propose_full
+expect_success "a change of another package does not stop the merge" grep -q '^state=merged' "$work/propose/output"
+restore_main
+
 # The device installer treats every target except wasm32-* as native code.
 for native_target in thumbv7em-none-eabi wasm64-unknown-unknown; do
   native_source="$work/source-$native_target"
   "$builder" bundle init "$native_source" example.test.release 2.0.0 "$native_target" --xila-version 0.1 --standalone >/dev/null
   printf 'test payload native' > "$native_source/executables/main.bin"
-  jq '.metadata = {summary: "Test release.", license: "MIT", source: "https://github.com/Example/Release"}' \
-    "$native_source/xila-package.json" > "$work/native-manifest.json"
-  cp "$work/native-manifest.json" "$native_source/xila-package.json"
+  name_source "$native_source" https://github.com/Example/Release
   "$builder" bundle build "$native_source" "$work/$native_target.app" --signing-key "$work/release.seed" >/dev/null
   native_name="example.test.release-2.0.0-$native_target.xpk"
   "$builder" bundle archive "$work/$native_target.app" "$work/submission-archives/$native_name" >/dev/null
