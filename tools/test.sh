@@ -171,6 +171,26 @@ expect_success "the restored archive is accepted again" check
 expect_success "every entry signs and verifies from a root key" \
   bash "$root/tools/rehearse_signing.sh" "$registry"
 
+withdrawn="$work/withdrawn"
+cp -R "$registry" "$withdrawn"
+expect_success "a published version is withdrawn with a reason" \
+  "$builder" registry withdraw "$withdrawn" example.test.wasm 1.0.0 --reason "unsafe parser"
+expect_success "a withdrawal changes no published file" \
+  "$builder" registry check "$withdrawn" --previous "$registry"
+expect_success "the rehearsal signs the withdrawal" \
+  bash "$root/tools/rehearse_signing.sh" "$withdrawn"
+# This wrapper hides the directory, as a builder without withdrawals does.
+printf '#!/usr/bin/env bash\nif [[ "$2" == sign ]]; then rm -r "$3/withdrawals"; fi\nexec "%s" "$@"\n' "$builder" > "$work/old-builder"
+chmod +x "$work/old-builder"
+expect_failure "a builder that ignores withdrawals is refused" "0 of 1 withdrawals" \
+  env XILA_PACKAGE="$work/old-builder" bash "$root/tools/rehearse_signing.sh" "$withdrawn"
+expect_success "a withdrawn version is reinstated" \
+  "$builder" registry reinstate "$withdrawn" example.test.wasm 1.0.0
+expect_failure "a version that is not withdrawn is not reinstated" "not withdrawn" \
+  "$builder" registry reinstate "$withdrawn" example.test.wasm 1.0.0
+expect_success "the rehearsal signs the registry again without a withdrawal" \
+  bash "$root/tools/rehearse_signing.sh" "$withdrawn"
+
 "$builder" key generate "$work/root.seed" "$work/root.pub" --suite "$suite" >/dev/null
 "$builder" key generate "$work/repository.seed" "$work/repository.pub" --suite "$suite" >/dev/null
 "$builder" key generate "$work/rogue.seed" "$work/rogue.pub" --suite "$suite" >/dev/null
@@ -344,6 +364,12 @@ jq '.files += ["keys/developers/extra.json"]' "$work/submission-work/result.json
 cp "$work/result.json" "$work/submission-work/result.json"
 printf '{}' > "$work/submission-work/files/keys/developers/extra.json"
 expect_failure "a submission can add only the entry" "may add only its entry" propose
+rm -r "$work/submission-work/files/keys"
+mkdir -p "$work/submission-work/files/withdrawals/example/test/release"
+printf '{"reason":"text"}' > "$work/submission-work/files/withdrawals/example/test/release/1.0.0.json"
+jq '.files |= map(if startswith("keys/") then "withdrawals/example/test/release/1.0.0.json" else . end)' \
+  "$work/result.json" > "$work/submission-work/result.json"
+expect_failure "a submission cannot withdraw a version" "may add only its entry" propose
 
 # The pinned xila-package binary is verified against its committed digest
 # before it runs (issue #24).

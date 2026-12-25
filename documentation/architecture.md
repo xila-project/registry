@@ -41,6 +41,14 @@ files. It verifies the signed site from the root public key before
 deployment. It uses no application code from an archive. The repository seed
 is available only to the publication job on main.
 
+## Withdrawals
+
+A maintainer can withdraw a published version with a reason. The file in
+`withdrawals/` is the source. The builder copies the reason to the signed index,
+which is the only place where a device reads it. The submission workflow cannot
+add or remove a withdrawal. See
+[decision 0014](decisions/0014-withdraw-a-version-in-a-maintainer-pull-request.md).
+
 ## Presentation documents
 
 A presentation document pins the README of a version by HTTPS URL, size and

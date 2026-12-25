@@ -24,6 +24,9 @@ from [registry.xila.dev](https://registry.xila.dev/). See the
   package public key. It copies metadata from the signed manifest.
 - `rotations/<identifier with dots as slashes>/<generation>.json` and its
   detached signature record an approved package key rotation.
+- `withdrawals/<identifier with dots as slashes>/<version>.json` holds the
+  reason of a withdrawn version. The site does not serve it: the signed index
+  holds the reason (record 0014).
 - `presentation/<identifier with dots as slashes>/<version>.json` holds the
   optional presentation document of a version: the README URL at the
   released commit, its size and SHA-256, and the desk icon. Catalogs, such
@@ -122,6 +125,8 @@ any package change.
    after the validation.
    Validation refuses a name that is not the identifier of a published package.
 2. Examine the open pull requests and the last versions of the package.
+   [Withdraw](#withdraw-a-version) a version that the thief published, but read
+   the warning there first.
 3. Ask the owner for a key rotation that the stolen key signs. Check the owner
    of the namespace, because the thief can sign a rotation too. After the
    rotation, the registry refuses a new version with the old key.
@@ -130,6 +135,39 @@ any package change.
 An owner who lost the key cannot sign the rotation. The registry has no procedure
 for this case. Keep the stop
 ([package_manager#212](https://github.com/xila-project/package_manager/issues/212)).
+
+## Withdraw a version
+
+Withdraw a version that has a security problem. Devices then refuse to install
+it, and `package list` warns about an installed one. The entry and the archive
+stay published.
+
+> [!WARNING]
+> Do not merge a withdrawal yet. An installer without
+> [applications#722](https://github.com/xila-project/applications/pull/722) refuses
+> the complete index of a registry that has one withdrawn version. The device can
+> then install and upgrade no package from this registry. First, all devices in
+> use need a firmware with this change. Platforms has it since
+> [platforms#767](https://github.com/xila-project/platforms/pull/767).
+
+1. Check that the request comes from the owner of the namespace, as for a
+   first publication. A signature of the package key is not sufficient, because
+   the key can be stolen.
+2. Withdraw the version. The reason has 1 to 96 printable ASCII characters.
+   Do not name a person. Use `--dry-run` first to check the change.
+
+   ```sh
+   xila-package registry withdraw . dev.xila.clock 0.5.1 --reason "unsafe parser"
+   ```
+
+3. Open a maintainer pull request. The publication after the merge signs the new
+   index.
+
+If a mistake was made, run `xila-package registry reinstate . dev.xila.clock 0.5.1`
+and publish again.
+
+A device that did not read the new index can accept an old one for up to 30
+days.
 
 ## Publishing a presentation document
 
