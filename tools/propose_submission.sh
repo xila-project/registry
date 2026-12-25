@@ -169,7 +169,8 @@ gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$head" \
 
 # main can change after the validation: a maintainer adds the stop, or a
 # rotation or a reviewed version makes the decision "automatic" old. Give the
-# reason in $stopped. Without an answer of main, do not merge.
+# reason in $stopped. Without an answer of main, do not merge. The entry of this
+# pull request is on main when an earlier attempt merged and its answer was lost.
 stopped=""
 stopped_on_main() {
   local listed path="${identifier//.//}"
@@ -178,8 +179,8 @@ stopped_on_main() {
   elif [[ -n "$listed" ]]; then
     stopped="$(git cat-file blob "FETCH_HEAD:stopped/$identifier" | LC_ALL=C tr -c '[:print:]' ' ' | tr -d '`' | cut -c 1-300)"
     stopped="The automatic merges of \`$identifier\` are stopped: \`${stopped:-no message}\`"
-  elif ! git diff --quiet "$head~1" FETCH_HEAD -- "packages/$path" "rotations/$path"; then
-    stopped="\`$identifier\` changed on main after the validation. Submit the version again, or examine the key generation and the source repository."
+  elif ! git diff --quiet "$head~1" FETCH_HEAD -- "packages/$path" "rotations/$path" ":(exclude)$entry"; then
+    stopped="\`$identifier\` changed on main after the validation. Close this pull request, delete its branch and submit the version again, or examine the key generation and the source repository."
   else
     return 1
   fi

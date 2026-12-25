@@ -375,7 +375,22 @@ case "$*" in
     printf '[{"url":"https://example.test/pr/1","body":"<!-- package-submission-outcome: review -->\\nA maintainer must review it","isCrossRepository":%s,"author":{"login":"%s","is_bot":%s},"headRefOid":"%s"}]\n' \
       "$cross" "$login" "$is_bot" "$head_oid"
     ;;
-  *"pr view"*) printf 'OPEN\n' ;;
+  *"pr merge"*)
+    # The first command merges, but its answer is lost.
+    if [[ "${GH_STUB_MODE:-}" == lost-answer ]]; then
+      if [[ "$(grep -c "pr merge" "$GH_STUB_LOG")" == 1 ]]; then /usr/bin/git push -q origin HEAD:main; fi
+      exit 1
+    fi
+    ;;
+  *"pr view"*)
+    if [[ "${GH_STUB_MODE:-}" != lost-answer ]]; then
+      printf 'OPEN\n'
+    elif [[ "$(grep -c "pr view" "$GH_STUB_LOG")" == 1 ]]; then
+      exit 1
+    else
+      printf 'MERGED\n'
+    fi
+    ;;
   *) printf 'https://example.test/pr/2\n' ;;
 esac
 STUB
@@ -572,6 +587,14 @@ done
 change_main_after_validation packages/example/test/wasm/1.5.0.json
 expect_success "a change of another package is accepted" propose_full
 expect_success "a change of another package does not stop the merge" grep -q '^state=merged' "$work/propose/output"
+restore_main
+
+# The first attempt merges, but both commands of gh fail.
+outcome automatic submit "$release_url"
+git -C "$submission" reset -q --hard && git -C "$submission" clean -q -fd
+GH_STUB_MODE=lost-answer expect_success "a merge without an answer is tried again" propose_full
+expect_success "a merge without an answer is reported as merged" grep -q '^state=merged' "$work/propose/output"
+expect_success "the entry of the pull request on main gives no comment" absent "pr comment" "$work/gh.log"
 restore_main
 
 # The device installer treats every target except wasm32-* as native code.
