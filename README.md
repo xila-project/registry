@@ -106,9 +106,10 @@ any package change.
 
 ## Stolen package key
 
-1. Stop the automatic merges of the package. On `main`, add the file
-   `stopped/<identifier>`, for example `stopped/dev.xila.clock`. The name has
-   no extension. The content is a message for the submitter: one line of at most
+1. Stop the automatic merges of the package. With a pull request, add the
+   file `stopped/<identifier>`, for example `stopped/dev.xila.clock`. Do not push
+   it directly to `main`: a wrong name stops the publication of all packages. The
+   name has no extension. The content is a message for the submitter: one line of at most
    300 ASCII characters. An empty file also stops the merges.
 
    ```sh
@@ -117,6 +118,8 @@ any package change.
 
    Each new submission of this package then waits for a review, and the submitter
    gets the message. The workflow reads the file again immediately before a merge.
+   It also does not merge when the package or its rotations changed on `main`
+   after the validation.
    Validation refuses a name that is not the identifier of a published package.
 2. Examine the open pull requests and the last versions of the package.
 3. Ask the owner for a key rotation that the stolen key signs. Check the owner

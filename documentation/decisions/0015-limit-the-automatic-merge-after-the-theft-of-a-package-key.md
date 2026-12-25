@@ -15,6 +15,7 @@ A later WebAssembly version merges without a person (record 0008). The archive m
 - The source repository must be the one of the latest published version. A change waits for a review.
 - The file `stopped/<identifier>` stops the automatic merges of one package. Its content is a message for the submitter. An empty file is sufficient.
 - The workflow reads the file when it prepares the submission, and again from the current `main` before each attempt to merge. It does not merge when it cannot read `main`.
+- The workflow also does not merge when the entries or the rotations of the package changed on `main` after the validation. The decision could use an old key or an old source repository.
 - A stopped submission waits for a review. It is not refused, so the owner can still publish with the help of a maintainer.
 - Validation refuses a file name that is not the identifier of a published package. With a typing error, the file would stop nothing.
 
@@ -32,4 +33,10 @@ A later WebAssembly version merges without a person (record 0008). The archive m
 
 ## Consequences
 
-A project that moves to another repository needs one review. Its next versions merge automatically again. Some seconds stay between the last check and the merge.
+A project that moves to another repository needs one review. Its next versions merge automatically again. Two versions of one package that are submitted at the same time can give one automatic merge and one review.
+
+These limits stay:
+
+- Some seconds are between the last check and the merge.
+- The comparison uses only the name of the source repository. A person who has the key and registers the name of an abandoned account gets an automatic merge.
+- A manual pull request never merges automatically, but it gets no message about a stop or a change of the source.

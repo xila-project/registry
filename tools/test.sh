@@ -544,9 +544,35 @@ expect_success "the stopped submission is reported" grep -q '^state=stopped' "$w
 expect_success "the stopped submission is not merged" absent "pr merge" "$work/gh.log"
 expect_success "the pull request gets the message of the stop" \
   grep -q "pr comment https://example.test/pr/2 .*Key rotation in progress" "$work/gh.log"
-git -C "$submission" reset -q --hard HEAD~1
-git -C "$submission" push -q --force origin HEAD:main
-git -C "$submission" push -q origin --delete refs/heads/submission/example.test.release/2.0.0
+restore_main() {
+  git -C "$submission" reset -q --hard HEAD~1
+  git -C "$submission" push -q --force origin HEAD:main
+  git -C "$submission" push -q origin --delete refs/heads/submission/example.test.release/2.0.0
+}
+restore_main
+
+change_main_after_validation() { # <new file>
+  outcome automatic submit "$release_url"
+  git -C "$submission" reset -q --hard && git -C "$submission" clean -q -fd
+  mkdir -p "$submission/$(dirname "$1")"
+  printf '{}' > "$submission/$1"
+  git -C "$submission" add "$1"
+  git -C "$submission" commit -q -m "change main"
+  git -C "$submission" push -q origin HEAD:main
+  git -C "$submission" reset -q --hard HEAD~1
+}
+for changed in rotations/example/test/release/2.json packages/example/test/release/1.5.0.json; do
+  change_main_after_validation "$changed"
+  expect_success "$changed on main after the validation is read" propose_full
+  expect_success "the old decision is reported" grep -q '^state=stopped' "$work/propose/output"
+  expect_success "the old decision is not merged" absent "pr merge" "$work/gh.log"
+  expect_success "the pull request gets the reason" grep -q "changed on main after the validation" "$work/gh.log"
+  restore_main
+done
+change_main_after_validation packages/example/test/wasm/1.5.0.json
+expect_success "a change of another package is accepted" propose_full
+expect_success "a change of another package does not stop the merge" grep -q '^state=merged' "$work/propose/output"
+restore_main
 
 # The device installer treats every target except wasm32-* as native code.
 for native_target in thumbv7em-none-eabi wasm64-unknown-unknown; do
