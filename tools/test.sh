@@ -69,6 +69,25 @@ expect_success "format 5 packages verify with their own keys" check
 expect_failure "a legacy two-component identifier is refused" "invalid authoring metadata" \
   "$builder" bundle init "$work/source-legacy" xila.test 1.0.0 wasm32-wasip1 --xila-version 0.1 --standalone
 
+# ---- Archive file names --------------------------------------------------------
+
+names="$work/names"
+name_entry() { # <file> <identifier> <version> <archive file name>
+  mkdir -p "$names"
+  printf '{"name":"%s","version":"%s","archive":{"url":"https://example.com/%s/%s"}}' \
+    "$2" "$3" "$1" "$4" > "$names/$1.json"
+}
+check_names() { bash "$root/tools/check_archive_names.sh" "$names"; }
+name_entry first dev.xila.a 1.0.0 dev.xila.a-1.0.0.xpk
+name_entry second dev.xila.a-1.0.0 2.0.0 dev.xila.a-1.0.0-2.0.0-wasm32-wasip1.xpk
+expect_success "archive file names of their own entries are accepted" check_names
+name_entry second dev.xila.a-1.0.0 2.0.0 dev.xila.a-1.0.0.xpk
+expect_failure "the file name of another entry is refused" "name the archive dev.xila.a-1.0.0-2.0.0.xpk" check_names
+name_entry first dev.xila.a 1.0.0 dev.xila.a-1.0.0-2.0.0.xpk
+name_entry second dev.xila.a-1.0.0 2.0.0 dev.xila.a-1.0.0-2.0.0.xpk
+expect_failure "one file name that fits two entries is refused" \
+  "both archives have the file name dev.xila.a-1.0.0-2.0.0.xpk" check_names
+
 # ---- Committed root ------------------------------------------------------------
 
 rooted="$work/rooted-registry"
