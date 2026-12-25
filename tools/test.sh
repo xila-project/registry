@@ -52,13 +52,29 @@ name_source() { # <package directory> <source URL>
     "$1/xila-package.json" > "$work/manifest.json"
   cp "$work/manifest.json" "$1/xila-package.json"
 }
+# The builder checks the ELF header and the Xila version note of a native program.
+native_program() { # an empty program for thumbv7em-none-eabi and Xila 0.1
+  # ELF header: 32 bits, little-endian, position-independent, Arm, soft-float.
+  printf '\x7fELF\x01\x01\x01\0\0\0\0\0\0\0\0\0\x03\0\x28\0\x01\0\0\0\0\0\0\0\x34\0\0\0\0\0\0\0'
+  printf '\0\x02\0\x05\x34\0\x20\0\x01\0\0\0\0\0\0\0'
+  # The only program header: a note of 24 bytes at offset 84.
+  printf '\x04\0\0\0\x54\0\0\0\x54\0\0\0\x54\0\0\0\x18\0\0\0\x18\0\0\0\x04\0\0\0\x04\0\0\0'
+  # The note: name size, version size, type 1, name, minor and major version.
+  printf '\x05\0\0\0\x04\0\0\0\x01\0\0\0XILA\0\0\0\0\x01\0\0\0'
+}
+write_executable() { # <file> <text of a .wasm file>
+  case "$1" in
+    *.wasm) printf '%s' "$2" > "$1" ;;
+    *) native_program > "$1" ;;
+  esac
+}
 package() { # <identifier> <target> <executable path> <key name> [<source URL>]
   local identifier="$1" target="$2" executable="$3" key="$4"
   local source="$work/source-$identifier"
   local archive="$identifier-1.0.0-$target.xpk"
   local entry_directory="$registry/packages/${identifier//.//}"
   "$builder" bundle init "$source" "$identifier" 1.0.0 "$target" --xila-version 0.1 --standalone >/dev/null
-  printf 'test payload %s' "$identifier" > "$source/$executable"
+  write_executable "$source/$executable" "test payload $identifier"
   if [[ $# -ge 5 ]]; then name_source "$source" "$5"; fi
   "$builder" bundle build "$source" "$source.app" --signing-key "$work/$key.seed" >/dev/null
   "$builder" bundle archive "$source.app" "$archives/$archive" >/dev/null
@@ -599,9 +615,13 @@ restore_main
 
 # The device installer treats every target except wasm32-* as native code.
 for native_target in thumbv7em-none-eabi wasm64-unknown-unknown; do
+  case "$native_target" in
+    wasm64-*) native_executable=executables/main.wasm ;;
+    *) native_executable=executables/main.bin ;;
+  esac
   native_source="$work/source-$native_target"
   "$builder" bundle init "$native_source" example.test.release 2.0.0 "$native_target" --xila-version 0.1 --standalone >/dev/null
-  printf 'test payload native' > "$native_source/executables/main.bin"
+  write_executable "$native_source/$native_executable" "test payload native"
   name_source "$native_source" https://github.com/Example/Release
   "$builder" bundle build "$native_source" "$work/$native_target.app" --signing-key "$work/release.seed" >/dev/null
   native_name="example.test.release-2.0.0-$native_target.xpk"
