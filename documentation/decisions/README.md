@@ -17,4 +17,5 @@ This folder holds the decision records of this repository. Each record is one Ma
 | 0011 | Move to registry entry format 5 and hybrid trust in one cutover | Accepted | 2026-12-14 |
 | 0012 | Sign presentation documents for catalogs, outside the device path | Accepted | 2026-12-20 |
 | 0013 | Keep every root version in the registry | Accepted | 2026-12-22 |
+| 0014 | Withdraw a version in a maintainer pull request | Proposed | 2026-12-25 |
 | 0015 | Limit the automatic merge after the theft of a package key | Proposed | 2026-12-25 |
