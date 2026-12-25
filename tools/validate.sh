@@ -62,11 +62,16 @@ if [[ $# -ge 1 ]]; then
 fi
 
 # Rehearse publication without the repository seed.
-bash tools/rehearse_signing.sh "$root"
+XILA_CATALOG_PREVIEW="$work" bash tools/rehearse_signing.sh "$root"
 
 rm -rf _site
 mkdir _site
 cp -R packages _site/
+# The publication removes this preview before it signs the site.
+cp "$work/catalog.json" _site/
+if [[ -d "$work/catalog" ]]; then
+  cp -R "$work/catalog" _site/
+fi
 for directory in rotations presentation; do
   if [[ -d "$directory" ]]; then
     cp -R "$directory" _site/
